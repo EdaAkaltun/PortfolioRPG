@@ -16,6 +16,9 @@
   const characterPath = "characters/";
   const {
     family,
+    colleagues,
+    spareColleague,
+    officeTalk,
     quests,
     roomThoughts,
     landmarkThoughts,
@@ -405,14 +408,17 @@
     get("town-pins").append(pin);
     return pin;
   });
-  const familyPins = family.map((person) => {
+  const addNamePin = (person) => {
     const pin = document.createElement("span");
     pin.className = "town-pin guide-pin";
     pin.textContent = person.name;
     pin.hidden = true;
     get("town-pins").append(pin);
     return pin;
-  });
+  };
+  const familyPins = family.map(addNamePin);
+  const office = portfolioOffice({ colleagues, room: rooms.experience });
+  const officePins = office.people.map(addNamePin);
   const occupied = (id, x, y) =>
     id
       ? id === "about" &&
@@ -759,6 +765,18 @@
     canvas.focus({ preventScroll: true });
   }
 
+  const colleaguePictures = new Map();
+  const loadColleagues = () =>
+    Promise.all(
+      [...colleagues.map((person) => person.sprite), spareColleague].map(
+        async (sprite) =>
+          colleaguePictures.set(
+            sprite,
+            await loadImage(characterPath + sprite),
+          ),
+      ),
+    );
+
   function fetchRoom(stop) {
     if (!roomLoads.has(stop.id)) {
       const { image: picture, frontImage } = rooms[stop.id];
@@ -767,6 +785,7 @@
         Promise.all([
           loadImage(scenePath + picture),
           frontImage && loadImage(scenePath + frontImage),
+          stop.id === "experience" && loadColleagues(),
         ])
           .then(([image, front]) => {
             roomFronts.set(stop.id, front);
@@ -1058,6 +1077,25 @@
     showGuide(name, `${message} ${order[0]}`, more);
   }
 
+  // Never the same line twice in a row, also when two people have the same job.
+  const lastLines = {};
+  function talkToColleague(person) {
+    const lines = officeTalk[person.name].filter(
+      (line) => line !== lastLines[person.name],
+    );
+    const line = lines[Math.floor(Math.random() * lines.length)];
+    lastLines[person.name] = line;
+    office.face(person, { x: hero.x / size, y: hero.y / size });
+    showGuide(person.name, line);
+  }
+  // Colleagues can be between two tiles, so they are within reach a little sooner than others.
+  const nearbyColleague = () =>
+    room?.id === "experience"
+      ? office.people
+          .filter((person) => distanceTo(person) <= 1.5)
+          .sort((a, b) => distanceTo(a) - distanceTo(b))[0]
+      : undefined;
+
   function interact() {
     if (!ready || world.open || exhibitDialog.open || intro.open) return;
     if (talk.open) {
@@ -1069,14 +1107,16 @@
         (item) => distanceTo(item) <= 1,
       );
       const relative = nearbyFamily();
+      const person = relative ?? nearbyColleague();
       // Next to both a display and a person, the one Eda faces goes first.
       const [dx, dy] = vectors[hero.direction];
       const facing =
-        relative &&
-        relative.x === hero.x / size + dx &&
-        relative.y === hero.y / size + dy;
-      if (relative && (facing || !display)) {
-        talkToFamily(relative);
+        person &&
+        Math.round(person.x) === hero.x / size + dx &&
+        Math.round(person.y) === hero.y / size + dy;
+      if (person && (facing || !display)) {
+        if (relative) talkToFamily(relative);
+        else talkToColleague(person);
         get("explore-reply").hidden = true;
       } else if (display) showExhibit(display);
       return;
@@ -2057,6 +2097,55 @@
         if (pin.textContent !== label) pin.textContent = label;
       }
     }
+    function addColleagues(scene, view, time, elapsed) {
+      const { offsetX, offsetY, scale } = view;
+      const here = room?.id === "experience";
+      for (const pin of officePins) pin.hidden = !here;
+      if (!here) return;
+      // Everyone waits while the player reads, and stands still without animations.
+      const reading = document.querySelector(
+        "dialog[open], .portfolio-window.is-open",
+      );
+      const moving = animationsEnabled && !reading;
+      if (moving)
+        office.move(elapsed / 1000, { x: hero.x / size, y: hero.y / size });
+      const unit = scale * personScale;
+      const near = nearbyColleague();
+      for (const [index, person] of office.people.entries()) {
+        const walking = person.walking && animationsEnabled;
+        const step = moving ? Math.floor(time / 110) % 6 : 0;
+        const x = offsetX + (person.x * size + 8) * scale;
+        const top = Math.round(
+          offsetY + (person.y * size + 15) * scale - 31 * unit,
+        );
+        const picture = colleaguePictures.get(
+          person.sprite === traveler ? spareColleague : person.sprite,
+        );
+        scene.push({
+          x: person.x * size,
+          y: person.y * size,
+          ...personSize,
+          draw: () =>
+            context.drawImage(
+              picture,
+              (walking ? person.column * 6 + step : person.column) * 16,
+              walking ? 64 : 0,
+              16,
+              32,
+              Math.round(x - 8 * unit),
+              top,
+              16 * unit,
+              32 * unit,
+            ),
+        });
+        const pin = officePins[index];
+        pin.style.left = `${x}px`;
+        pin.style.top = `${labelTop(view, x, top + 2 * unit)}px`;
+        const label =
+          person === near ? `${person.name} · Talk (E / A)` : person.name;
+        if (pin.textContent !== label) pin.textContent = label;
+      }
+    }
     function addStreetLife(
       scene,
       { offsetX, offsetY, scale, width, height },
@@ -2294,6 +2383,7 @@
       addStreetLife(scene, view, motionTime);
       addGuides(scene, view, motionTime);
       addFamily(scene, view);
+      addColleagues(scene, view, time, elapsed);
       const moving = Boolean(
         hero.remaining || hero.x !== oldX || hero.y !== oldY,
       );

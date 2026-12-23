@@ -272,6 +272,40 @@ const portfolioStory = (() => {
     },
   ];
 
+  // Colleagues who wander around the IGG office. They start at x, y and say one of their lines at random.
+  const colleagues = [
+    { name: "Cost engineer", sprite: "Thomas.png", x: 9, y: 8 },
+    { name: "BIM specialist", sprite: "Priya.png", x: 18, y: 8 },
+    { name: "Cost engineer", sprite: "Emma.png", x: 18, y: 13 },
+    { name: "BIM specialist", sprite: "Kofi.png", x: 8, y: 13 },
+  ];
+  // Takes the place of a colleague who looks like the player.
+  const spareColleague = "Lars.png";
+  const officeTalk = {
+    "Cost engineer": [
+      "Price per square meter? Sure. Gross or net floor area?",
+      "It’s only a small change, they said. So I’m redoing the whole estimate.",
+      "Rule one of cost engineering: always ask what’s not in the drawing.",
+      "“Can you make it cheaper?” Yes. Can you make it smaller?",
+      "My estimate was spot on. Then the façade got curves.",
+      "I never say “about”. I say “plus or minus ten percent”.",
+      "Unforeseen costs: the only line in my estimate I always see coming.",
+      "The sketch says “nice façade”. Now find me a unit price for nice.",
+      "I looked for coffee in the NL-SfB codes. Nothing. I booked it under site costs.",
+    ],
+    "BIM specialist": [
+      "The IFC model says 412 doors. The drawings say 398. Guess who gets to count.",
+      "Who modeled the walls as floors? My quantities just doubled.",
+      "Clash detection found 1,204 clashes. 1,200 of them are the same pipe.",
+      "An IFC file walks into a bar and loses half its properties at the door.",
+      "If it’s not in the model, nobody counts it. If it’s in there twice, we pay for it twice.",
+      "Someone named a wall type “Wall final FINAL 2”. I need a minute.",
+      "This model is two gigabytes. It’s a bicycle shed.",
+      "I asked the model what this wall is made of. It says “Default”.",
+      "They asked for LOD 500. They sent me a sketch on a napkin.",
+    ],
+  };
+
   // The main story in five quests, and a secret one. Each step has a place on the map, a hint for the quest log and a thought for Eda.
   // A step with “after” only becomes the next step once those steps are done.
   const quests = {
@@ -506,6 +540,9 @@ const portfolioStory = (() => {
     flightReturn,
     guides,
     family,
+    colleagues,
+    spareColleague,
+    officeTalk,
     quests,
     directions,
     roomThoughts,
