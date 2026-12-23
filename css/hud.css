@@ -219,8 +219,6 @@ body {
 .panel,
 .static-character,
 .minimap-panel,
-#start-guide,
-#town-thought,
 dialog {
   color: var(--town-ink);
   background: var(--town-panel);
@@ -1396,35 +1394,32 @@ body #panel-quest {
 #town-thought {
   position: fixed;
   z-index: 9996;
-  left: max(14px, env(safe-area-inset-left));
-  bottom: calc(var(--town-bottom) + 62px);
-  width: min(345px, calc(100vw - 28px));
-  padding: 14px 16px;
-  font-size: 0.84rem;
-  line-height: 1.5;
-}
-#start-guide {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-}
-#start-guide p {
-  margin: 0;
-}
-#start-guide kbd,
-#town-thought strong {
-  color: var(--town-accent);
-  font-weight: 650;
+  left: max(22px, calc(env(safe-area-inset-left) + 8px));
+  bottom: calc(var(--town-bottom) + 24px);
+  width: 236px;
 }
 #start-guide-dismiss {
-  flex: none;
+  width: 100%;
+  margin-top: 14px;
 }
+/* Taps go through the note to the game, except on its dismiss button. */
 #town-thought {
   pointer-events: none;
 }
-#town-thought strong {
-  display: block;
-  margin-bottom: 2px;
+#thought-close {
+  pointer-events: auto;
+}
+#town-thought .phone-screen {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+}
+#town-thought :is(.phone-status, .phone-bubble) {
+  grid-column: 1 / -1;
+}
+#thought-close {
+  grid-area: 2 / 2;
+  margin-bottom: 8px;
 }
 .start-touch {
   display: none;
@@ -1481,7 +1476,7 @@ body #panel-quest {
       calc(var(--town-top) + 169px),
       var(--quest-below-map, 0px)
     );
-    --controls-height: calc(var(--town-bottom) + 186px);
+    --controls-height: calc(var(--town-bottom) + 132px);
     right: 8px !important;
     left: auto !important;
     width: 130px !important;
@@ -1517,7 +1512,7 @@ body #panel-quest {
   }
   .game-controls {
     right: 8px;
-    bottom: calc(var(--town-bottom) + 54px);
+    bottom: var(--town-bottom);
     gap: 8px;
     transform: none;
   }
@@ -1525,20 +1520,79 @@ body #panel-quest {
     width: 86px;
   }
   .panel-toggles {
+    left: max(8px, env(safe-area-inset-left));
+    display: grid;
+    grid-template-columns: repeat(var(--menu-columns, 2), 44px);
+    gap: 4px;
     padding: 4px;
-    gap: clamp(3px, 1.4vw, 10px);
+    transform: none;
+  }
+  .panel-toggles:not(.open) {
+    display: block;
+  }
+  .panel-toggles:not(.open) .panel-toggle-btn:not(.menu-toggle) {
+    display: none;
+  }
+  .panel-toggles .menu-toggle {
+    display: inline-flex;
+    grid-area: var(--menu-rows, 4) / 1;
   }
   #world-hotspots button {
     color: transparent;
     text-shadow: none;
   }
+  /* On a small screen the phone in the corner is held sideways, so it does not cover the player. */
   #start-guide,
   #town-thought {
-    left: 8px;
-    bottom: calc(var(--town-bottom) + 196px);
+    left: max(16px, calc(env(safe-area-inset-left) + 8px));
+    bottom: calc(var(--town-bottom) + 150px);
+    width: min(345px, calc(100vw - 32px));
+    padding: 8px 34px 8px 24px;
+  }
+  :is(#start-guide, #town-thought)::before {
+    top: 50%;
+    left: 9px;
+    width: 5px;
+    height: 36px;
+    translate: 0 -50%;
+  }
+  :is(#start-guide, #town-thought)::after {
+    top: 50%;
+    right: 8px;
+    bottom: auto;
+    left: auto;
+    translate: 0 -50%;
+  }
+  :is(#start-guide, #town-thought) .phone-screen {
+    padding-bottom: 10px;
+  }
+  :is(#start-guide, #town-thought) .phone-status {
+    margin-bottom: 8px;
+    padding-block: 4px;
+  }
+  #town-thought strong {
+    display: none;
+  }
+  #town-thought .phone-bubble {
+    grid-column: 1;
+  }
+  #thought-close {
+    width: 40px;
+    height: 40px;
+    margin: 0 0 0 12px;
+  }
+  :is(#start-guide, #town-thought) .phone-bubble {
+    padding: 6px 10px;
+    font-size: 0.8rem;
+  }
+  #start-guide-dismiss {
+    margin-top: 10px;
   }
   #town-status {
-    bottom: calc(var(--town-bottom) + 194px);
+    bottom: calc(var(--town-bottom) + 140px);
+  }
+  #town-game:has(.panel-toggles.open) :is(#start-guide, #town-thought) {
+    bottom: calc(var(--town-bottom) + 218px);
   }
 }
 @media (max-width: 680px) {
@@ -1607,8 +1661,15 @@ body #panel-quest {
   }
   #start-guide,
   #town-thought {
-    width: min(285px, 42vw);
-    bottom: calc(var(--town-bottom) + 108px);
+    width: min(345px, 42vw);
+    bottom: calc(var(--town-bottom) + 74px);
+  }
+  .panel-toggles {
+    --menu-columns: 4;
+    --menu-rows: 2;
+  }
+  #town-game:has(.panel-toggles.open) :is(#start-guide, #town-thought) {
+    visibility: hidden;
   }
 }
 @media (max-width: 360px) {
@@ -1616,16 +1677,13 @@ body #panel-quest {
     grid-template-columns: 1fr;
   }
 }
-@media (max-width: 340px) {
+@media (max-width: 370px) and (orientation: portrait) {
   .panel-toggles {
-    gap: 3px;
+    --menu-columns: 1;
+    --menu-rows: 8;
   }
-  .panel-toggle-btn {
-    width: clamp(36px, 13vw, 44px);
-  }
-  #start-guide,
-  #town-thought {
-    bottom: calc(var(--town-bottom) + 246px);
+  #town-game:has(.panel-toggles.open) :is(#start-guide, #town-thought) {
+    visibility: hidden;
   }
 }
 
@@ -1634,8 +1692,6 @@ body #panel-quest {
 .static-character,
 .minimap-panel,
 .panel-toggles,
-#start-guide,
-#town-thought,
 dialog {
   border: 2px solid #7896ac;
   box-shadow: var(--town-shadow);
@@ -1681,7 +1737,6 @@ dialog {
 #fps-value,
 #animation-state,
 .action-btn,
-#town-thought strong,
 #filter-settings strong,
 #filter-settings h3,
 #world-list h3,
@@ -1781,6 +1836,11 @@ body #panel-quest .panel-header,
   min-width: 0;
   padding: 0;
 }
+.menu-toggle,
+.panel-toggles.open .menu-icon-open,
+.panel-toggles:not(.open) .menu-icon-close {
+  display: none;
+}
 .panel-toggle-btn svg {
   pointer-events: none;
   filter: drop-shadow(0 2px #091423);
@@ -1809,12 +1869,6 @@ body #panel-quest .panel-header,
   }
   body #panel-quest .panel-header {
     gap: 3px;
-  }
-  .panel-toggles {
-    gap: 3px;
-  }
-  .panel-toggle-btn {
-    width: min(44px, calc((100vw - 48px) / 7));
   }
   .portfolio-window .panel-header,
   .town-dialog-bar {
@@ -1919,6 +1973,51 @@ body #panel-quest .panel-header,
   grid-column: 2;
   min-height: 44px;
 }
+#story-again {
+  justify-self: end;
+  min-height: 44px;
+}
+#town-intro[data-stage="end"] {
+  justify-content: safe center;
+}
+[data-stage="end"] #story-box {
+  width: auto;
+  grid-template-columns: auto auto;
+  justify-content: center;
+  gap: 14px;
+  padding: 0;
+  background: none;
+  border: 0;
+  box-shadow: none;
+  text-align: center;
+  font-family: var(--pixel-font);
+}
+[data-stage="end"] #story-title {
+  grid-column: 1/-1;
+  color: #fff6df;
+  font-size: clamp(44px, 12vw, 96px);
+  line-height: 1.1;
+  text-shadow: 0 5px 0 #1b2838;
+}
+[data-stage="end"] #story-copy {
+  margin-bottom: 22px;
+  color: #fff6df;
+  font-size: clamp(16px, 4.6vw, 26px);
+  text-shadow: 0 3px 0 #1b2838;
+}
+#town-intro[data-stage="end"] .town-link {
+  grid-column: auto;
+  min-height: 48px;
+  padding: 10px 18px;
+  font: 400 14px/1.4 var(--pixel-font);
+}
+[data-stage="end"] #story-next {
+  order: 1;
+}
+[data-stage="end"] #story-again {
+  order: 2;
+  justify-self: auto;
+}
 #story-next:disabled {
   opacity: 0.55;
   cursor: default;
@@ -2006,54 +2105,134 @@ body #panel-quest .panel-header,
   background-color: transparent;
   transform: scale(3) translateY(-4px);
 }
-#arrival-phone,
-#town-talk.phone-message {
-  flex: none;
-  width: min(280px, 100%);
-  padding: 14px;
-  background: #203349;
-  border: 6px solid #101a29;
+/* The pixel phone: Lena's and Omar's texts, Eda's notes, the first tips and the closing message */
+.phone-status {
+  display: none;
+}
+.pixel-phone {
+  --shell: #6f7fa8;
+  --shell-light: #a9b8d8;
+  --phone-ink: #1d2b40;
+  box-sizing: border-box;
+  border: 0;
+  padding: 26px 8px 34px;
+  color: var(--phone-ink);
+  background: var(--shell);
   box-shadow:
-    0 0 0 3px #637e99,
-    0 5px #101a29;
+    inset 4px 4px var(--shell-light),
+    0 -4px var(--shell-light),
+    -4px 0 var(--shell-light),
+    0 4px #4c5a80,
+    4px 0 #4c5a80,
+    -4px -4px #0b1626,
+    4px -4px #0b1626,
+    -4px 4px #0b1626,
+    4px 4px #0b1626,
+    0 -8px #0b1626,
+    0 8px #0b1626,
+    -8px 0 #0b1626,
+    8px 0 #0b1626;
 }
-#arrival-phone::before,
-#arrival-phone::after,
-.phone-message::before,
-.phone-message::after {
+#arrival-phone,
+#town-talk.pixel-phone {
+  flex: none;
+  width: min(300px, calc(100% - 32px));
+  padding: 26px 8px 34px;
+}
+/* Speaker and home button */
+.pixel-phone::before,
+.pixel-phone::after {
   content: "";
-  display: block;
-  width: 54px;
-  height: 4px;
-  background: #8299ad;
-  margin: 0 auto;
+  position: absolute;
+  left: 50%;
+  translate: -50% 0;
+  background: #24314a;
 }
-#arrival-phone header,
-#town-talk.phone-message .town-dialog-bar {
+.pixel-phone::before {
+  top: 11px;
+  width: 48px;
+  height: 5px;
+}
+.pixel-phone::after {
+  bottom: 8px;
+  width: 18px;
+  height: 18px;
+  box-shadow: inset 0 0 0 4px var(--shell-light);
+}
+#arrival-phone {
+  position: relative;
+}
+.pixel-phone .phone-screen {
+  padding: 0 12px 14px;
+  background: #cfe4ea;
+  box-shadow: 0 0 0 4px #0b1626;
+}
+.pixel-phone .phone-status {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  color: #c7def0;
-  font: 12px var(--pixel-font);
-  margin: 16px 0 12px;
-  padding: 0;
+  margin: 0 -12px 12px;
+  padding: 6px 10px;
+  color: #dcecf3;
+  background: #30466a;
+  font: 11px/1.2 var(--pixel-font);
 }
-#arrival-phone strong {
-  color: var(--town-accent);
+.phone-signal {
+  width: 14px;
+  height: 10px;
+  background:
+    linear-gradient(currentColor 0 0) 0 100% / 3px 4px no-repeat,
+    linear-gradient(currentColor 0 0) 50% 100% / 3px 7px no-repeat,
+    linear-gradient(currentColor 0 0) 100% 100% / 3px 10px no-repeat;
 }
-#arrival-phone p,
-.phone-message #guide-message {
-  background: #324c67;
-  padding: 12px;
-  margin: 6px 0 18px;
-  font-size: 14px;
+.phone-battery {
+  width: 16px;
+  height: 10px;
+  border: 2px solid;
+  box-shadow: 2px 0 0 -1px;
+  background: linear-gradient(#9be08a 0 0) 1px 1px / 8px 4px no-repeat;
+  box-sizing: border-box;
+}
+.pixel-phone .phone-screen strong {
+  display: block;
+  margin: 0 0 6px;
+  color: #7a3b2c;
+  font: 14px/1.3 var(--pixel-font);
+  text-shadow: none;
+}
+.pixel-phone .phone-bubble,
+.pixel-phone #guide-message {
+  margin: 0;
+  padding: 10px 12px;
+  color: var(--phone-ink);
+  background: #fbfdf6;
+  box-shadow:
+    0 -3px #fbfdf6,
+    0 3px #9db9c6,
+    -3px 0 #fbfdf6,
+    3px 0 #fbfdf6;
+  font-size: 0.875rem;
   line-height: 1.45;
 }
+#town-talk.pixel-phone .town-dialog-bar {
+  min-height: 0;
+  margin-bottom: 12px;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+#town-talk.pixel-phone .town-dialog-bar strong {
+  margin: 0;
+}
+.pixel-phone kbd {
+  color: #7a3b2c;
+  font-weight: 700;
+}
 #explore-reply,
-#fishing-reply {
+#chat-reply {
   margin: 0 var(--portfolio-gutter) 20px;
 }
-#explore-reply:not([hidden]) + #fishing-reply {
+#explore-reply:not([hidden]) + #chat-reply {
   margin-top: -8px;
 }
 .quest-entry.current strong::before {
@@ -2082,6 +2261,22 @@ body #panel-quest .panel-header,
   #passport-cover,
   #arrival-phone {
     animation: passport-arrival 0.32s steps(7);
+  }
+  #start-guide,
+  #town-thought,
+  #town-talk.pixel-phone {
+    animation: phone-buzz 0.36s steps(1);
+  }
+  @keyframes phone-buzz {
+    0%,
+    40%,
+    80% {
+      translate: -3px 0;
+    }
+    20%,
+    60% {
+      translate: 3px 0;
+    }
   }
   @keyframes passport-arrival {
     from {

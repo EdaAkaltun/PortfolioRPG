@@ -32,7 +32,7 @@ Around them are Den Haag HS, Schiphol, the Keukenhof, the Scheveningen pier and 
 | Talk or open a display | E                  | A     |
 | Go back or close       | B                  | B     |
 
-Walk into a doorway to enter a building. The world map takes you straight to any building or landmark, and the buttons at the bottom open each portfolio section directly. The quest log follows the story in five quests: lunch with Lena, work at IGG, projects with Cedric, skills with Xiaopan, and finding out who Eda is. Your progress is saved in the browser.
+Walk into a doorway to enter a building. The world map takes you straight to any building or landmark, and the buttons at the bottom open each portfolio section directly. On a phone, those buttons fold into one menu button at the bottom left. The quest log follows the story in five quests: lunch with Lena, work at IGG, projects with Cedric, skills with Xiaopan, and finding out who Eda is. After that, there is a secret to find. Your progress is saved in the browser.
 
 <img src="docs/screenshots/mobile.png" alt="The game on a phone" width="260">
 
@@ -46,6 +46,7 @@ The game is plain HTML, CSS and JavaScript on a 2D canvas, with no dependencies 
 | `js/story.js`   | Dialogue, quest steps and other story texts                                                  |
 | `js/town.js`    | Game loop, movement, camera, quests and drawing                                              |
 | `js/artwork.js` | Prepares the animation data and a sprite                                                     |
+| `js/flight.js`  | Draws some of the story scenes                                                               |
 | `js/panels.js`  | Turns the portfolio data into the in-game panels                                             |
 | `js/script.js`  | Opening, closing and moving panels                                                           |
 | `js/filter.js`  | Color filter settings                                                                        |

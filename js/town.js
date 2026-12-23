@@ -21,11 +21,16 @@
     directions,
     statues,
     arrivalScenes: lines,
+    flightScenes,
+    flightReturn,
   } = portfolioStory;
-  const guides = portfolioStory.guides.map((guide) => {
-    const [x, y] = street.guidePositions?.[guide.name] ?? [guide.x, guide.y];
-    return { ...guide, x, y };
-  });
+  const guides = portfolioStory.guides.map((guide) => ({
+    ...guide,
+    spots: guide.spots.map((spot) => {
+      const [x, y] = street.guidePositions?.[spot.marker] ?? [spot.x, spot.y];
+      return { ...spot, x, y };
+    }),
+  }));
   const destinations = [landmarks[0], ...stops, ...landmarks.slice(1)];
   const scenicViews = {
     station: { radius: 11, width: 700, height: 560, shiftX: 0, shiftY: -165 },
@@ -163,34 +168,51 @@
       ...[...visited].map((id) => (id === "experience" ? "IGG" : id)),
     ].filter((step) => Object.hasOwn(questSteps, step)),
   );
-  const storyComplete = () => stepsDone.size === Object.keys(questSteps).length;
+  // The secret quest is not part of the main story, so nothing in the game points to it.
+  const storySteps = Object.values(quests).flatMap(({ secret, steps }) =>
+    secret ? [] : Object.keys(steps),
+  );
   let justLeft;
+  const allDone = (steps = []) => steps.every((step) => stepsDone.has(step));
+  const storyComplete = () => allDone(storySteps);
   // The next step is somewhere else than the building Eda just walked out of, unless nothing else is left.
   function nextStep() {
-    const open = Object.keys(questSteps).filter((step) => !stepsDone.has(step));
-    return open.find((step) => questSteps[step].place !== justLeft) ?? open[0];
+    const open = storySteps.filter(
+      (step) => !stepsDone.has(step) && allDone(questSteps[step].after),
+    );
+    return (
+      open.find(
+        (step) =>
+          questSteps[step].outdoors || questSteps[step].place !== justLeft,
+      ) ?? open[0]
+    );
   }
   function renderQuests() {
     let completed = 0;
+    let total = 0;
     const next = nextStep();
-    for (const [id, { steps, done: finished }] of Object.entries(quests)) {
+    for (const [id, quest] of Object.entries(quests)) {
+      const { steps, secret } = quest;
       const names = Object.keys(steps);
       const count = names.filter((step) => stepsDone.has(step)).length;
       const done = count === names.length;
       const entry = get(`quest-${id}`);
+      entry.hidden = Boolean(secret) && !storyComplete();
+      if (entry.hidden) continue;
+      total++;
       entry.classList.toggle("complete", done);
-      entry.classList.toggle("current", names.includes(next));
+      entry.classList.toggle("current", secret ? !done : names.includes(next));
       entry.querySelector("span").textContent = done
-        ? finished
-        : steps[names.find((step) => !stepsDone.has(step))].hint;
+        ? quest.done
+        : (quest.hint ??
+          steps[names.find((step) => !stepsDone.has(step))].hint);
       entry.querySelector("progress").max = names.length;
       entry.querySelector("progress").value = count;
       entry.querySelector(".quest-count").textContent =
         `${done ? "✓ " : ""}${count}/${names.length}`;
       if (done) completed++;
     }
-    get("quest-total").textContent =
-      `${completed}/${Object.keys(quests).length}`;
+    get("quest-total").textContent = `${completed}/${total}`;
     requestAnimationFrame(() => {
       const list = document.querySelector(".quest-box");
       const current = list.querySelector(".current");
@@ -198,6 +220,7 @@
     });
   }
   function saveQuests() {
+    placeGuides();
     savePreference(
       questStorageKey,
       JSON.stringify({ steps: [...stepsDone], buildings: [...visited] }),
@@ -221,7 +244,7 @@
     say(
       next
         ? questSteps[next].thought
-        : "I found everyone and I remember who I am. Time for a walk along the pier.",
+        : "I remember who I am. Time for a walk along the pier.",
     );
   }
   function directionFrom(name) {
@@ -235,7 +258,15 @@
       return "Have you been home yet? Go to About, in the red-brick houses by the Keukenhof ponds.";
     return "You’ve seen the big ones already. Take a walk out on the pier, or go and see the flowers at the Keukenhof.";
   }
-  function showGuide(name, message) {
+  // A reply gets an answer, or starts something when the answer is a function. “next” is the reply after that.
+  let reply;
+  function offerReply(chat) {
+    reply = chat;
+    get("chat-reply").hidden = !chat;
+    get("chat-reply").textContent = chat?.question ?? "";
+  }
+  function showGuide(name, message, chat) {
+    offerReply(chat);
     get("guide-name").textContent = name;
     get("guide-message").textContent = message;
     get("explore-reply").hidden = false;
@@ -251,6 +282,11 @@
       thought.hidden = true;
     }, 6500);
   }
+  get("thought-close").addEventListener("click", () => {
+    clearTimeout(thoughtTimeout);
+    thought.hidden = true;
+    canvas.focus({ preventScroll: true });
+  });
 
   const key = (x, y) => `${x},${y}`;
   const entrances = new Map(
@@ -261,7 +297,7 @@
       ]),
     ),
   );
-  const guideCells = new Set(guides.map((guide) => key(guide.x, guide.y)));
+  const guideCells = new Set();
   // Promenade decorations are runtime sprites. The Tiled background stays intact.
   for (const statue of statues) guideCells.add(key(statue.x, statue.y));
   const nearbyStatue = () =>
@@ -272,10 +308,26 @@
   const baitShop = landmarks.find((place) => place.id === "fishing");
   const shopkeeper = baitShop && { x: baitShop.x, y: baitShop.y - 1 };
   if (shopkeeper) guideCells.add(key(shopkeeper.x, shopkeeper.y));
+  const guideName = ({ name, stranger }) =>
+    stranger && !stepsDone.has(name) ? stranger.name : name;
+  // People arrive as soon as the story needs them, but only move on while they are out of sight.
+  function placeGuides(sceneChanged = false) {
+    const inSight = (spot) => !room && distanceTo(spot) < 45;
+    for (const guide of guides) {
+      const spot = guide.spots.findLast(
+        ({ after, afterStory }) =>
+          allDone(after) && (!afterStory || storyComplete()),
+      );
+      if (spot === guide.spot) continue;
+      if (!sceneChanged && guide.spot && (inSight(guide.spot) || inSight(spot)))
+        continue;
+      guide.spot = spot;
+    }
+  }
   const guidePins = guides.map((guide) => {
     const pin = document.createElement("span");
     pin.className = "town-pin guide-pin";
-    pin.textContent = guide.name;
+    pin.textContent = guideName(guide);
     get("town-pins").append(pin);
     return pin;
   });
@@ -289,13 +341,15 @@
     id
       ? id === "about" &&
         family.some((person) => person.x === x && person.y === y)
-      : guideCells.has(key(x, y));
+      : guideCells.has(key(x, y)) ||
+        guides.some(({ spot }) => spot?.x === x && spot.y === y);
   let room = null;
   let roomLoading = false;
   let roomRequest = 0;
   const roomImages = new Map();
   const roomFronts = new Map();
   const roomLoads = new Map();
+  placeGuides(true);
   let ready = false;
   let selectedAvatar;
   const arrivalKey = "portfolioTownArrival";
@@ -355,13 +409,7 @@
     }
     setPosition(x, y, direction);
   }
-  get("restart-game").addEventListener("click", () => {
-    if (
-      !confirm(
-        "Start again? This clears your character, location and quest progress. Display settings will stay the same.",
-      )
-    )
-      return;
+  function restartGame() {
     restarting = true;
     try {
       for (const name of [
@@ -377,6 +425,14 @@
       /* No saved game when storage is disabled. */
     }
     location.reload();
+  }
+  get("restart-game").addEventListener("click", () => {
+    if (
+      confirm(
+        "Start again? This clears your character, location and quest progress. Display settings will stay the same.",
+      )
+    )
+      restartGame();
   });
   const nextLine = get("story-next");
   let traveler;
@@ -412,6 +468,75 @@
     nextLine.textContent = action;
     nextLine.focus({ preventScroll: true });
   }
+  // The secret ending uses the opening's dialog, with js/flight.js painting behind it.
+  let flight;
+  async function startFlight() {
+    resetKeys();
+    intro.dataset.stage = "arrival";
+    get("story-box").hidden = true;
+    intro.showModal();
+    let plane;
+    try {
+      plane = await loadImage(`${scenePath}plane.png`);
+    } catch {
+      intro.close();
+      say("The engine won’t start. I should ask Frank to try again.");
+      return;
+    }
+    get("town-game").classList.add("arriving");
+    flight = { plane };
+    showFlight(0);
+  }
+  function showFlight(stage) {
+    if (stage === flightScenes.length) {
+      flight = undefined;
+      camera = undefined;
+      get("story-again").hidden = true;
+      get("town-game").classList.remove("arriving");
+      intro.close();
+      placeGuides(true);
+      canvas.focus({ preventScroll: true });
+      say(flightReturn);
+      return;
+    }
+    flight.stage = stage;
+    flight.started = undefined;
+    get("story-box").hidden = true;
+    // The words wait until the plane has done its part.
+    setTimeout(
+      () => {
+        if (stage === flightScenes.length - 1) {
+          intro.dataset.stage = "end";
+          recordStep("permit");
+        }
+        showFlightWords(flightScenes[stage]);
+      },
+      animationsEnabled ? portfolioFlight.durations[stage] : 0,
+    );
+  }
+  function showFlightWords([title, copy, action, again = "Restart game"]) {
+    get("story-title").textContent = title;
+    nextLine.textContent = action;
+    get("story-again").textContent = again;
+    get("story-again").hidden = intro.dataset.stage !== "end";
+    get("story-box").hidden = false;
+    get("story-copy").textContent = copy;
+    nextLine.focus({ preventScroll: true });
+  }
+  // Restarting asks once more, because it clears all progress.
+  get("story-again").addEventListener("click", () => {
+    if (flight.asking) {
+      restartGame();
+      return;
+    }
+    flight.asking = true;
+    showFlightWords([
+      "Restart?",
+      "This clears your quest progress",
+      "No, go back",
+      "Yes, restart",
+    ]);
+  });
   async function chooseTraveler(id) {
     traveler = id;
     nextLine.disabled = true;
@@ -486,12 +611,17 @@
   }
   intro.addEventListener("cancel", (event) => event.preventDefault());
   nextLine.addEventListener("click", () => {
-    if (selectedAvatar) showScene(sceneIndex + 1);
+    if (flight?.asking) {
+      flight.asking = false;
+      showFlightWords(flightScenes.at(-1));
+    } else if (flight) showFlight(flight.stage + 1);
+    else if (selectedAvatar) showScene(sceneIndex + 1);
   });
   intro.addEventListener("keydown", (event) => {
     if (event.repeat && ["Enter", "Space", "KeyE"].includes(event.code))
       event.preventDefault();
-    else if (event.code === "KeyE") nextLine.click();
+    else if (event.code === "KeyE" && !get("story-box").hidden)
+      nextLine.click();
   });
   const imageLoads = new Map();
   function loadImage(path) {
@@ -534,6 +664,7 @@
       setPosition(stop.x, stop.y + 1, "up");
     } else if (stop === baitShop) setPosition(stop.x + 1, stop.y, "left");
     else setPosition(stop.x, stop.y, "down");
+    placeGuides(true);
     if (!stop.room) {
       dismissStartGuide();
       say(landmarkThoughts[stop.id]);
@@ -724,16 +855,24 @@
     canvas.focus({ preventScroll: true });
   });
 
+  // Opens a message on the pixel phone. The same dialog without the phone is a conversation face to face.
+  function showOnPhone(app, name, message) {
+    get("explore-reply").hidden = get("chat-reply").hidden = true;
+    get("phone-app").textContent = app;
+    get("guide-name").textContent = name;
+    get("guide-message").textContent = message;
+    talk.classList.add("pixel-phone");
+    talk.addEventListener("close", () => talk.classList.remove("pixel-phone"), {
+      once: true,
+    });
+    resetKeys();
+    talk.showModal();
+  }
+
   function showOmarText() {
-    get("explore-reply").hidden = true;
-    get("guide-name").textContent = "Messages · Omar";
-    get("guide-message").textContent =
-      "Hey, enjoy lunch with Lena! I stopped by the Bait Shop for a few hooks. Come say hi before work? I’m right outside.";
-    talk.classList.add("phone-message");
     talk.addEventListener(
       "close",
       () => {
-        talk.classList.remove("phone-message");
         savePreference(messageKey, "read");
         say(
           stepsDone.has("education")
@@ -743,7 +882,11 @@
       },
       { once: true },
     );
-    talk.showModal();
+    showOnPhone(
+      "Messages",
+      "Omar",
+      "Hey, enjoy lunch with Lena! I stopped by the Bait Shop for a few hooks. Come say hi before work? I’m right outside.",
+    );
   }
 
   // Closing a conversation leaves Eda with one clear next step.
@@ -758,6 +901,38 @@
       },
       { once: true },
     );
+  }
+
+  function talkTo(guide) {
+    const { name, spot, chat } = guide;
+    if (spot.boarding) {
+      const board = { question: spot.boarding, answer: startFlight };
+      showGuide(
+        name,
+        spot.message,
+        spot.chat ? { ...spot.chat, next: board } : board,
+      );
+      get("explore-reply").hidden = true;
+      return;
+    }
+    showGuide(guideName(guide), spot.message, chat);
+    if (spot.step) {
+      get("explore-reply").hidden = true;
+      talk.addEventListener(
+        "close",
+        () => {
+          recordStep(spot.step);
+          say(spot.thought);
+        },
+        { once: true },
+      );
+      return;
+    }
+    if (name === "Lena" && !stepsDone.has("Lena") && !stepsDone.has("Omar")) {
+      savePreference(messageKey, "pending");
+      talk.addEventListener("close", showOmarText, { once: true });
+    } else suggestAfterTalk(directions[name].own);
+    recordStep(name);
   }
 
   function interact() {
@@ -784,7 +959,7 @@
       enter(stop);
       return;
     }
-    get("fishing-reply").hidden = true;
+    get("chat-reply").hidden = true;
     get("explore-reply").hidden = true;
     const statue = nearbyStatue();
     if (statue) {
@@ -803,28 +978,23 @@
       Math.hypot(hero.x / size - shopkeeper.x, hero.y / size - shopkeeper.y) <=
         1.5
     ) {
-      get("fishing-reply").hidden = false;
       showGuide(
         "Omar",
         "Hey, you. Shouldn’t you be working? IGG’s just west of Projects. Look for Experience on your map. I’ll be here… picking out one more lure.",
+        {
+          question: "Fishing after work?",
+          answer:
+            "Already packed your favorite snacks and your rod. Same spot as always? I’ll meet you after your shift at IGG.",
+        },
       );
       recordStep("Omar");
       suggestAfterTalk(directions.Omar.own);
       return;
     }
-    const guide = guides.find((guide) => distanceTo(guide) <= 1.25);
+    const guide = guides.find(({ spot }) => spot && distanceTo(spot) <= 1.25);
     if (guide) {
       dismissStartGuide();
-      showGuide(guide.name, guide.message);
-      if (
-        guide.name === "Lena" &&
-        !stepsDone.has("Lena") &&
-        !stepsDone.has("Omar")
-      ) {
-        savePreference(messageKey, "pending");
-        talk.addEventListener("close", showOmarText, { once: true });
-      } else suggestAfterTalk(directions[guide.name].own);
-      recordStep(guide.name);
+      talkTo(guide);
       return;
     }
     const landmark = landmarks.find((item) => distanceTo(item) <= 1);
@@ -841,7 +1011,8 @@
       endingShown ||
       !storyComplete() ||
       roomLoading ||
-      sceneIndex !== lines.length
+      sceneIndex !== lines.length ||
+      !thought.hidden
     )
       return;
     if (document.querySelector("dialog[open], .portfolio-window.is-open"))
@@ -849,22 +1020,23 @@
     endingShown = true;
     savePreference(endingKey, "seen");
     thought.hidden = true;
-    get("explore-reply").hidden = get("fishing-reply").hidden = true;
-    get("guide-name").textContent = "Eda";
-    get("guide-message").textContent =
+    const message =
       "I remember now. I’m Eda Akaltun, and all of this is mine. And in case I missed anything, I just realized there’s a portfolio website too! " +
-      "I can click the buttons at the bottom to open every part right here, or the Portfolio link at the top right for the 2D version.";
+      `I can click the buttons at the bottom${mobile.matches ? " left" : ""} to open every part right here, or the Portfolio link at the top right for the 2D version.`;
+    if (mobile.matches) setPanelMenu(true);
     const game = get("town-game");
     game.classList.add("show-portfolio-links");
     talk.addEventListener(
       "close",
       () => {
-        setTimeout(() => game.classList.remove("show-portfolio-links"), 8000);
+        setTimeout(() => {
+          game.classList.remove("show-portfolio-links");
+          if (mobile.matches) setPanelMenu(false);
+        }, 8000);
       },
       { once: true },
     );
-    resetKeys();
-    talk.showModal();
+    showOnPhone("Notes", "Eda", message);
   }
 
   function goBack() {
@@ -886,11 +1058,16 @@
   }
   document.querySelector(".action-a").addEventListener("click", interact);
   document.querySelector(".action-b").addEventListener("click", goBack);
-  get("fishing-reply").addEventListener("click", () => {
-    get("fishing-reply").hidden = true;
-    get("guide-message").textContent =
-      "Already packed your favorite snacks and your rod. Same spot as always? I’ll meet you after your shift at IGG.";
-    get("guide-close").focus();
+  get("chat-reply").addEventListener("click", () => {
+    const { answer, next } = reply;
+    if (typeof answer === "function") {
+      talk.close();
+      answer();
+      return;
+    }
+    get("guide-message").textContent = answer;
+    offerReply(next);
+    get(next ? "chat-reply" : "guide-close").focus();
   });
   get("explore-reply").addEventListener("click", () => {
     get("explore-reply").hidden = true;
@@ -1105,6 +1282,18 @@
     button.addEventListener("blur", release);
   }
 
+  // Coming close to someone Eda half remembers brings up a vague memory, once per visit to the game.
+  function noticeStranger() {
+    if (room) return;
+    const guide = guides.find(
+      ({ name, stranger, spot }) =>
+        stranger && spot && !stepsDone.has(name) && distanceTo(spot) <= 9,
+    );
+    if (!guide || guide.noticed) return;
+    guide.noticed = true;
+    say(guide.stranger.notice);
+  }
+
   function step() {
     if (
       world.open ||
@@ -1130,6 +1319,8 @@
     hero.y += dy;
     if (--hero.remaining) return;
     savePosition();
+    placeGuides();
+    noticeStranger();
     const x = hero.x / size;
     const y = hero.y / size;
     if (room) {
@@ -1152,7 +1343,6 @@
   let walkStarted;
   function paintHero(time, x, y, scale, player, moving) {
     const direction = { right: 0, up: 1, left: 2, down: 3 }[hero.direction];
-    moving = moving && animationsEnabled;
     walkStarted = moving ? (walkStarted ?? time) : undefined;
     // Modern sheets use row 0 for standing, row 1 for idle motion and row 2 for strides.
     const phase = moving
@@ -1616,8 +1806,10 @@
         );
       }
       guides.forEach((guide, index) => {
-        const x = offsetX + (guide.x * size + 8) * scale;
-        const foot = offsetY + (guide.y * size + 15) * scale;
+        const { spot } = guide;
+        if (!spot) return;
+        const x = offsetX + (spot.x * size + 8) * scale;
+        const foot = offsetY + (spot.y * size + 15) * scale;
         const spriteSize = 32 * scale * 1.3;
         context.drawImage(
           guideImages[index],
@@ -1635,8 +1827,9 @@
         guidePins[index].style.left = `${x}px`;
         guidePins[index].style.top =
           `${labelTop(view, x, foot - 34 * scale)}px`;
-        const near = distanceTo(guide) <= 1.25;
-        const title = near ? `${guide.name} · Talk (E / A)` : guide.name;
+        const near = distanceTo(spot) <= 1.25;
+        const name = guideName(guide);
+        const title = near ? `${name} · Talk (E / A)` : name;
         if (guidePins[index].textContent !== title)
           guidePins[index].textContent = title;
       });
@@ -1774,6 +1967,23 @@
       if (canvas.width !== backingWidth || canvas.height !== backingHeight) {
         canvas.width = backingWidth;
         canvas.height = backingHeight;
+      }
+      if (flight) {
+        flight.started ??= time;
+        portfolioFlight.paintStage(context, {
+          width,
+          height,
+          dpr,
+          map: lower,
+          plane: flight.plane,
+          stage: flight.stage,
+          // Without animations every stage shows its last picture.
+          passed: animationsEnabled ? time - flight.started : 1e6,
+          time: animationsEnabled ? time : 0,
+          still: !animationsEnabled,
+        });
+        requestAnimationFrame(frame);
+        return;
       }
       const roomImage = room && roomImages.get(room.id);
       if (roomImage) camera = undefined;

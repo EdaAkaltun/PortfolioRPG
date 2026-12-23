@@ -21,6 +21,7 @@
     <script defer src="scenes/scenes.js"></script>
     <script defer src="js/story.js"></script>
     <script defer src="js/artwork.js"></script>
+    <script defer src="js/flight.js"></script>
     <script defer src="js/town.js"></script>
     <script defer src="js/filter.js"></script>
     <script defer src="js/script.js"></script>
@@ -159,23 +160,48 @@
         </div>
       </div>
 
-      <aside id="start-guide" aria-label="Getting started" hidden>
-        <p>
-          <span class="start-keyboard"
-            >Walk with <kbd>WASD</kbd> or the arrow keys. Press
-            <kbd>E</kbd> beside a label to interact.</span
-          ><span class="start-touch"
-            >Walk with the D-pad. Tap <kbd>A</kbd> beside a label to
-            interact.</span
-          >
-        </p>
-        <button id="start-guide-dismiss" type="button" class="town-link">
-          Got it
-        </button>
+      <aside
+        id="start-guide"
+        class="pixel-phone"
+        aria-label="Getting started"
+        hidden
+      >
+        <div class="phone-screen">
+          <div class="phone-status" aria-hidden="true">
+            <i class="phone-signal"></i><span>Tips</span
+            ><i class="phone-battery"></i>
+          </div>
+          <p class="phone-bubble">
+            <span class="start-keyboard"
+              >Walk with <kbd>WASD</kbd> or the arrow keys. Press
+              <kbd>E</kbd> beside a label to interact.</span
+            ><span class="start-touch"
+              >Walk with the D-pad. Tap <kbd>A</kbd> beside a label to
+              interact.</span
+            >
+          </p>
+          <button id="start-guide-dismiss" type="button" class="town-link">
+            Got it
+          </button>
+        </div>
       </aside>
-      <div id="town-thought" role="status" hidden>
-        <strong>Eda</strong>
-        <span id="thought-line"></span>
+      <div id="town-thought" class="pixel-phone" role="status" hidden>
+        <div class="phone-screen">
+          <div class="phone-status" aria-hidden="true">
+            <i class="phone-signal"></i><span>Notes</span
+            ><i class="phone-battery"></i>
+          </div>
+          <strong>Eda</strong>
+          <p id="thought-line" class="phone-bubble"></p>
+          <button
+            id="thought-close"
+            class="close-btn"
+            type="button"
+            aria-label="Dismiss message"
+          >
+            ×
+          </button>
+        </div>
       </div>
 
       <div class="desktop">
@@ -354,7 +380,10 @@
             </div>
             <div class="quest-entry" id="quest-skills">
               <strong>Skills with Xiaopan</strong>
-              <span>Ask Xiaopan about Skills, just west of the pier.</span>
+              <span
+                >Meet Xiaopan outside Projects, on the right, after seeing
+                Cedric’s projects.</span
+              >
               <div class="quest-meter">
                 <progress
                   max="2"
@@ -377,6 +406,20 @@
                   aria-label="Who is Eda Akaltun? progress"
                 ></progress
                 ><span class="quest-count" aria-live="polite">0/2</span>
+              </div>
+            </div>
+            <div class="quest-entry" id="quest-secret" hidden>
+              <strong>Back to my old self</strong>
+              <span
+                >Find the secret interactions to go back to your old self.</span
+              >
+              <div class="quest-meter">
+                <progress
+                  max="3"
+                  value="0"
+                  aria-label="Back to my old self progress"
+                ></progress
+                ><span class="quest-count" aria-live="polite">0/3</span>
               </div>
             </div>
           </div>
@@ -520,6 +563,30 @@
             <path
               fill="#25344a"
               d="M1 4h2v1h2v2H3V6H1zM5 7h2v1h2V7h2v2H9v1H7V9H5zM11 5h2V4h2v2h-2v1h-2z"
+            />
+          </svg>
+        </button>
+        <button
+          class="panel-toggle-btn menu-toggle"
+          type="button"
+          aria-label="Portfolio menu"
+        >
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 16 16"
+            width="24"
+            height="24"
+            shape-rendering="crispEdges"
+          >
+            <path
+              class="menu-icon-open"
+              fill="#f1ce93"
+              d="M2 2h5v5H2zM9 2h5v5H9zM2 9h5v5H2zM9 9h5v5H9z"
+            />
+            <path
+              class="menu-icon-close"
+              fill="#f1ce93"
+              d="M3 2h2v1h1v1h1v1h2V4h1V3h1V2h2v1h1v2h-1v1h-1v1h-1v2h1v1h1v1h1v2h-1v1h-2v-1h-1v-1H9v-1H7v1H6v1H5v1H3v-1H2v-2h1v-1h1V9h1V7H4V6H3V5H2V3h1z"
             />
           </svg>
         </button>
@@ -736,19 +803,28 @@
         <div id="exhibit-results" class="exhibit-content"></div>
       </dialog>
       <dialog id="town-talk" aria-labelledby="guide-name">
-        <div class="town-dialog-bar">
-          <strong id="guide-name"></strong
-          ><button id="guide-close" type="button" class="town-link">
-            Close
+        <div class="phone-screen">
+          <div class="phone-status" aria-hidden="true">
+            <i class="phone-signal"></i><span id="phone-app">Messages</span
+            ><i class="phone-battery"></i>
+          </div>
+          <div class="town-dialog-bar">
+            <strong id="guide-name"></strong
+            ><button id="guide-close" type="button" class="town-link">
+              Close
+            </button>
+          </div>
+          <p id="guide-message"></p>
+          <button id="explore-reply" class="town-link" type="button" hidden>
+            Where should I go next?
           </button>
+          <button
+            id="chat-reply"
+            class="town-link"
+            type="button"
+            hidden
+          ></button>
         </div>
-        <p id="guide-message"></p>
-        <button id="explore-reply" class="town-link" type="button" hidden>
-          Where should I go next?
-        </button>
-        <button id="fishing-reply" class="town-link" type="button" hidden>
-          Fishing after work?
-        </button>
       </dialog>
       <dialog id="town-intro" aria-labelledby="story-title" data-stage="choose">
         <section id="traveler-choice">
@@ -785,18 +861,26 @@
             <small>Occupation</small>Construction cost engineer
           </div>
         </article>
-        <article id="arrival-phone" hidden>
-          <header>Messages <span>Now</span></header>
-          <strong>Lena</strong>
-          <p>
-            Hey Eda! How was your flight? I work at TU Delft Architecture now,
-            so come and have lunch with me here! I’m outside, just to the right
-            of the main entrance. See you soon!
-          </p>
+        <article id="arrival-phone" class="pixel-phone" hidden>
+          <div class="phone-screen">
+            <div class="phone-status" aria-hidden="true">
+              <i class="phone-signal"></i><span>Messages</span
+              ><i class="phone-battery"></i>
+            </div>
+            <strong>Lena</strong>
+            <p class="phone-bubble">
+              Hey Eda! How was your flight? I work at TU Delft Architecture now,
+              so come and have lunch with me here! I’m outside, just to the
+              right of the main entrance. See you soon!
+            </p>
+          </div>
         </article>
         <div id="story-box">
           <strong id="story-title">Choose a traveler</strong>
           <p id="story-copy" aria-live="polite"></p>
+          <button id="story-again" class="town-link" type="button" hidden>
+            Start again
+          </button>
           <button id="story-next" class="town-link" type="button" disabled>
             Confirm
           </button>

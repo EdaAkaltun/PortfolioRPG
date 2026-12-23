@@ -15,6 +15,7 @@ initCharacterPanelToggle();
 initMinimapPanelToggle();
 initQuestPanelToggle();
 initGameControls();
+initPanelMenu();
 initLayerOrdering();
 
 panels.forEach((panel) => {
@@ -210,6 +211,25 @@ function initQuestPanelToggle() {
     if (questPanel.classList.contains("collapsed")) {
       questPanel.classList.remove("collapsed");
     }
+  });
+}
+
+// On small screens the portfolio buttons fold into one button at the bottom left. See .panel-toggles in hud.css.
+function setPanelMenu(open) {
+  document.querySelector(".panel-toggles").classList.toggle("open", open);
+  document
+    .querySelector(".menu-toggle")
+    .setAttribute("aria-expanded", String(open));
+}
+
+function initPanelMenu() {
+  const menu = document.querySelector(".panel-toggles");
+  menu.addEventListener("click", (event) => {
+    const button = event.target.closest(".panel-toggle-btn");
+    if (!button) return;
+    setPanelMenu(
+      button.matches(".menu-toggle") && !menu.classList.contains("open"),
+    );
   });
 }
 

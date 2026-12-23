@@ -41,34 +41,150 @@ const portfolioStory = (() => {
     ],
   ];
 
+  // The flight home with Frank. js/flight.js paints a stage for each of these scenes.
+  const flightScenes = [
+    [
+      "Schiphol · Runway",
+      "Frank waves the permit at the tower and the engines roar. “Finally! A game that lets me drive something!”",
+      "Take off",
+    ],
+    [
+      "Above the clouds",
+      "The town gets smaller and smaller. “Four stars of effort,” Frank says, “and still nobody is chasing us.”",
+      "Look ahead",
+    ],
+    [
+      "The ring of light",
+      "There it is again, in the clouds. The same portal that brought me here. “Hold on,” says Frank. “We’re going home.”",
+      "Fly through",
+    ],
+    [
+      "The other side",
+      "The light fades. The face in the window moves when I do, and this time it’s my own. Next to me, Frank finally lets go of the controls. “Never another game,” he says.",
+      "Look out the window",
+    ],
+    ["The End", "Thank you for playing", "Return to city"],
+  ];
+  const flightReturn =
+    "Back by the planes at Schiphol. One more walk through town, then.";
+
+  // The people to talk to. Each one stands at the last spot whose “after” steps are all done, and stays away before that.
+  // Talking at a spot with a “step” completes that step and leaves Eda with its thought.
+  // “afterStory” also waits for the main story, and “boarding” is the reply that starts the flight home.
+  // A spot's marker is the name of its Guide marker in tiled/street.tmx.
   const guides = [
     {
       name: "Cedric",
-      x: 116,
-      y: 50,
       sprite: "Adam.png",
-      message:
-        "Hey, Eda! Remember our Glass Aurora Observatory at TU Delft? We could’ve picked a nice flat field. We picked a waterfall in Iceland. I still love those renders you made.",
+      chat: {
+        question: "How was the train?",
+        answer:
+          "Long! I came all the way from the very north of the country. Any further north and I would’ve needed a boat. But I’m here now!",
+      },
+      spots: [
+        {
+          marker: "Cedric",
+          x: 116,
+          y: 50,
+          message:
+            "Hey, Eda! Finally here. What a train journey! Remember our Glass Aurora Observatory at TU Delft? We could’ve picked a nice flat field. We picked a waterfall in Iceland. I still love those renders you made.",
+        },
+      ],
     },
     {
       name: "Lena",
-      x: 115,
-      y: 128,
       sprite: "Amelia.png",
-      message:
-        "Eda, you made it! I work here now, so of course I had to invite you. Remember how we used to sit in the courtyard here at TU Delft, right under that little tower? Let’s go in and have lunch!",
+      spots: [
+        {
+          marker: "Lena",
+          x: 115,
+          y: 128,
+          message:
+            "Eda, you made it! I work here now, so of course I had to invite you. Remember how we used to sit in the courtyard here at TU Delft, right under that little tower? Let’s go in and have lunch!",
+        },
+      ],
     },
     {
       name: "Xiaopan",
-      x: 171,
-      y: 77,
       sprite: "Bob.png",
-      message:
-        "Hey, Eda! I’m going to be the very best at building performance, just you wait. Remember the schoolwork we did on it together? Meet me at the Building performance bench in Skills sometime.",
+      spots: [
+        {
+          marker: "Xiaopan",
+          x: 120,
+          y: 87,
+          after: ["structural", "bucky"],
+          message:
+            "Hey, Eda! I’m going to be the very best at building performance, just you wait. Remember the schoolwork we did on it together? Go and find the Building performance bench in Skills, right next door. I’m going to China soon, so after that you’ll find me at Schiphol.",
+        },
+        {
+          marker: "Xiaopan at Schiphol",
+          x: 26,
+          y: 88,
+          after: ["Xiaopan", "performance"],
+          message:
+            "You came to see me off! I’m on my way to China. When we meet again, I’ll be the very best at building performance. Keep practicing!",
+        },
+      ],
+    },
+    {
+      name: "Frank",
+      sprite: "Scout1.png",
+      // Eda doesn't remember the name until the first talk is over.
+      stranger: {
+        name: "???",
+        notice:
+          "I vaguely remember this person. We took architecture-related subjects together. What was the name again? I think they became an engineer in the army.",
+      },
+      spots: [
+        {
+          marker: "Frank",
+          x: 40,
+          y: 62,
+          message:
+            "What kind of wicked GTA is this? You can’t even hijack a plane? Fine, I’ll try the trains instead.",
+          step: "Frank",
+          thought: "Ah, that’s the Frank we know from university! 😂",
+        },
+        {
+          marker: "Frank at the train",
+          x: 113,
+          y: 16,
+          after: ["Frank"],
+          message:
+            "Okay, the planes were a no. So I tried the train. Also locked. What kind of game is this? Four stars of effort, zero stars wanted. In the army they at least give you the keys.",
+          step: "hijack",
+          thought: "Still Frank. Some things even a portal can’t change.",
+        },
+        {
+          marker: "Frank with the permit",
+          x: 40,
+          y: 62,
+          after: ["Frank", "hijack"],
+          afterStory: true,
+          message:
+            "Psst, Eda. Look at this. A permit to fly. A real one, with a stamp! A portal brought us here, so a portal can take us back.",
+          chat: {
+            question: "How the heck did you even get that?",
+            answer:
+              "Army engineer. You fill in enough forms, and at some point nobody dares to say no. Now get in. I hate this game, and I want to go home as much as you want to go back to your old self.",
+          },
+          boarding: "Let’s fly home",
+        },
+        {
+          marker: "Frank with the permit",
+          x: 40,
+          y: 62,
+          after: ["permit"],
+          message:
+            "You came back? To this game? Unbelievable. Well, I still have my permit to fly. Say the word and we’re gone again.",
+          boarding: "Let’s fly home",
+        },
+      ],
     },
   ];
 
-  // The story in five quests. Each step has a place on the map, a hint for the quest log and a thought for Eda.
+  // The main story in five quests, and a secret one. Each step has a place on the map, a hint for the quest log and a thought for Eda.
+  // A step with “after” only becomes the next step once those steps are done.
   const quests = {
     lunch: {
       done: "Right where I used to study. I remember that now.",
@@ -155,10 +271,12 @@ const portfolioStory = (() => {
       done: "Building performance. My hands do remember.",
       steps: {
         Xiaopan: {
-          place: "pier",
-          hint: "Ask Xiaopan about Skills, just west of the pier.",
+          place: "projects",
+          outdoors: true,
+          after: ["structural", "bucky"],
+          hint: "Meet Xiaopan outside Projects, on the right, after seeing Cedric’s projects.",
           thought:
-            "Xiaopan knows all about building performance. I’ll look just west of the pier, or go straight to Skills in the yellow Cube Houses.",
+            "Isn’t that Xiaopan, outside Projects on the right? Xiaopan knows all about building performance.",
         },
         performance: {
           place: "skills",
@@ -185,6 +303,13 @@ const portfolioStory = (() => {
         },
       },
     },
+    // Joins the quest log after the main story. It never says who to look for, or where.
+    secret: {
+      secret: true,
+      hint: "Find the secret interactions to go back to your old self.",
+      done: "The face in the window is my own again.",
+      steps: { Frank: {}, hijack: {}, permit: {} },
+    },
   };
 
   // Answers to “Where should I go next?”. Lena is the guide for Education, Omar for Experience, Cedric for Projects
@@ -196,7 +321,7 @@ const portfolioStory = (() => {
       projects:
         "You do look a little lost. Go to Projects, in the stacked green Zaandam houses. It’s all your own work in there. Cedric knows it best.",
       skills:
-        "Try Skills, in the yellow Cube Houses next to Projects. Ask Xiaopan about it, he’s just west of the pier.",
+        "Try Skills, in the yellow Cube Houses next to Projects. Pick any bench and see what comes back to you.",
     },
     Omar: {
       own: ["IGG"],
@@ -210,11 +335,11 @@ const portfolioStory = (() => {
       own: ["structural", "bucky"],
       tip: "To Projects! That’s the stacked green houses south of here. Look for Glass Aurora at the back of the big hall on the right. Our Parshade façade is in there too.",
       skills:
-        "Try Skills, in the yellow Cube Houses next to Projects. Ask Xiaopan about it. He’s just west of the pier.",
+        "Try Skills, in the yellow Cube Houses next to Projects. Xiaopan is standing right outside Projects and can tell you all about it.",
     },
     Xiaopan: {
       own: ["performance"],
-      tip: "Skills, of course! The yellow Cube Houses, west of here. The Building performance bench is at the back in the middle. Building physics, ventilation, energy: it’s all there.",
+      tip: "Skills, of course! The yellow Cube Houses, next to Projects. The Building performance bench is at the back in the middle. Building physics, ventilation, energy: it’s all there.",
       projects:
         "Go to Projects, in the stacked green houses next to Skills. Cedric knows that place best. Look for Cedric by Den Haag HS.",
     },
@@ -288,6 +413,8 @@ const portfolioStory = (() => {
 
   return {
     arrivalScenes,
+    flightScenes,
+    flightReturn,
     guides,
     quests,
     directions,
