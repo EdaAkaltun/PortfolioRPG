@@ -139,29 +139,34 @@
 
     <div id="panel-quest" class="panel draggable" style="right:14px; width:240px;">
       <div class="panel-header">
-        <span>Quest log</span><span id="quest-total" aria-live="polite">0/4</span>
+        <span>Quest log</span><span id="quest-total" aria-live="polite">0/5</span>
         <button class="quest-collapse-btn" type="button" aria-label="Collapse quest log">-</button>
       </div>
       <div class="quest-box">
-        <div class="quest-entry" id="quest-guides">
-          <strong>Memories of TU Delft</strong>
+        <div class="quest-entry" id="quest-lunch">
+          <strong>Lunch with Lena</strong>
           <span>Meet Lena outside TU Delft Architecture (Education).</span>
-          <div class="quest-meter"><progress max="7" value="0" aria-label="Memories of TU Delft progress"></progress><span class="quest-count" aria-live="polite">0/7</span></div>
+          <div class="quest-meter"><progress max="3" value="0" aria-label="Lunch with Lena progress"></progress><span class="quest-count" aria-live="polite">0/3</span></div>
         </div>
-        <div class="quest-entry" id="quest-buildings">
-          <strong>Explore the street</strong>
-          <span>Enter all five buildings.</span>
-          <div class="quest-meter"><progress max="5" value="0" aria-label="Explore the street progress"></progress><span class="quest-count" aria-live="polite">0/5</span></div>
+        <div class="quest-entry" id="quest-work">
+          <strong>Off to work</strong>
+          <span>Say hi to Omar at the Bait Shop by the harbor.</span>
+          <div class="quest-meter"><progress max="5" value="0" aria-label="Off to work progress"></progress><span class="quest-count" aria-live="polite">0/5</span></div>
         </div>
-        <div class="quest-entry" id="quest-displays">
-          <strong>Find the displays</strong>
-          <span>Use the Projects and Skills displays.</span>
-          <div class="quest-meter"><progress max="2" value="0" aria-label="Find the displays progress"></progress><span class="quest-count" aria-live="polite">0/2</span></div>
+        <div class="quest-entry" id="quest-projects">
+          <strong>Projects with Cedric</strong>
+          <span>Ask Cedric about Projects, just east of Den Haag HS.</span>
+          <div class="quest-meter"><progress max="3" value="0" aria-label="Projects with Cedric progress"></progress><span class="quest-count" aria-live="polite">0/3</span></div>
         </div>
-        <div class="quest-entry" id="quest-experience">
-          <strong>Review experience</strong>
-          <span>Open Work, Internship, and Volunteering.</span>
-          <div class="quest-meter"><progress max="3" value="0" aria-label="Review experience progress"></progress><span class="quest-count" aria-live="polite">0/3</span></div>
+        <div class="quest-entry" id="quest-skills">
+          <strong>Skills with Xiaopan</strong>
+          <span>Ask Xiaopan about Skills, just west of the pier.</span>
+          <div class="quest-meter"><progress max="2" value="0" aria-label="Skills with Xiaopan progress"></progress><span class="quest-count" aria-live="polite">0/2</span></div>
+        </div>
+        <div class="quest-entry" id="quest-about">
+          <strong>Who is Eda Akaltun?</strong>
+          <span>Find About, in the red-brick houses by the Keukenhof ponds.</span>
+          <div class="quest-meter"><progress max="2" value="0" aria-label="Who is Eda Akaltun? progress"></progress><span class="quest-count" aria-live="polite">0/2</span></div>
         </div>
       </div>
     </div>
@@ -250,6 +255,7 @@
   <dialog id="town-talk" aria-labelledby="guide-name">
     <div class="town-dialog-bar"><strong id="guide-name"></strong><button id="guide-close" type="button" class="town-link">Close</button></div>
     <p id="guide-message"></p>
+    <button id="explore-reply" class="town-link" type="button" hidden>Where should I go next?</button>
     <button id="fishing-reply" class="town-link" type="button" hidden>Fishing after work?</button>
   </dialog>
   <dialog id="town-intro" aria-labelledby="story-title" data-stage="choose">
@@ -276,7 +282,7 @@
     <article id="arrival-phone" hidden>
       <header>Messages <span>Now</span></header>
       <strong>Lena</strong>
-      <p>Hey Eda! How was your flight? I’m outside TU Delft Architecture, just to the right of the main entrance. See you soon!</p>
+      <p>Hey Eda! How was your flight? I work at TU Delft Architecture now, so come and have lunch with me here! I’m outside, just to the right of the main entrance. See you soon!</p>
     </article>
     <div id="story-box">
       <strong id="story-title">Choose a traveler</strong>

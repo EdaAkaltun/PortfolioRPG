@@ -17,8 +17,8 @@
   const originalSprites = "characters/";
   const guides = [
     { name: "Cedric", x: 116, y: 50, sprite: "Adam.png", message: "Hey, Eda! Remember our Glass Aurora Observatory at TU Delft? We could’ve picked a nice flat field. We picked a waterfall in Iceland. I still love those renders you made." },
-    { name: "Lena", x: 115, y: 128, sprite: "Amelia.png", message: "Eda, you made it! Remember how we used to sit in the courtyard here at TU Delft, right under that little tower? Let’s go in and have lunch!" },
-    { name: "Xiaopan", x: 171, y: 77, sprite: "Bob.png", message: "Hey, Eda! MIEV was great. Two stops look so close on a map, then you try walking between them. I still think about that TU Delft project every time I miss a connection." },
+    { name: "Lena", x: 115, y: 128, sprite: "Amelia.png", message: "Eda, you made it! I work here now, so of course I had to invite you. Remember how we used to sit in the courtyard here at TU Delft, right under that little tower? Let’s go in and have lunch!" },
+    { name: "Xiaopan", x: 171, y: 77, sprite: "Bob.png", message: "Hey, Eda! I’m going to be the very best at building performance, just you wait. Remember the schoolwork we did on it together? Meet me at the Building performance bench in Skills sometime." },
   ].map(guide => {
     const [x, y] = street.guidePositions?.[guide.name] ?? [guide.x, guide.y];
     return { ...guide, x, y };
@@ -84,59 +84,107 @@
     try { localStorage.setItem(key, value); } catch { /* The game still works without storage. */ }
   };
   const questStorageKey = "portfolioTownQuests";
+  // The story in five quests. Each step has a place on the map, a hint for the quest log and a thought for Eda.
   const quests = {
-    guides: ["Lena", "Omar", "IGG", "Cedric", "Xiaopan", "structural", "miev"],
-    buildings: stops.map(stop => stop.id),
-    displays: ["projects", "skills"],
-    experience: ["work", "internship", "volunteering"],
+    lunch: {
+      done: "Right where I used to study. I remember that now.",
+      steps: {
+        Lena: { place: "education", hint: "Meet Lena outside TU Delft Architecture (Education). She works there now.",
+          thought: "Lena’s waiting outside TU Delft Architecture, where she works now. It’s marked Education on the World Map." },
+        education: { place: "education", hint: "Go inside for lunch. The entrance is just left of Lena.",
+          thought: "Lena’s expecting me for lunch. The main entrance of Education is just left of her." },
+        school: { place: "education", hint: "Look at one of my schools or my thesis in Education.",
+          thought: "I should look at my schools and my thesis in Education. That might bring something back." },
+      },
+    },
+    work: {
+      done: "I remember my work, my internships and my volunteering.",
+      steps: {
+        Omar: { place: "fishing", hint: "Say hi to Omar at the Bait Shop by the harbor.",
+          thought: "Omar’s outside the Bait Shop by the harbor. I should say hi before work." },
+        IGG: { place: "experience", hint: "Head to work at IGG (Experience), west of Projects.",
+          thought: "Time for work. IGG is the round white office just west of Projects. It’s marked Experience on the World Map." },
+        work: { place: "experience", hint: "Open the Work desk in Experience.",
+          thought: "I still have to look at the Work desk at IGG. It’s marked Experience on the World Map." },
+        internship: { place: "experience", hint: "Open the Internships display in Experience.",
+          thought: "My internships are on display at IGG too. It’s marked Experience on the World Map." },
+        volunteering: { place: "experience", hint: "Open the Volunteering display in Experience.",
+          thought: "There’s a Volunteering display at IGG. It’s marked Experience on the World Map." },
+      },
+    },
+    projects: {
+      done: "Glass Aurora and Parshade. We really made those.",
+      steps: {
+        Cedric: { place: "station", hint: "Ask Cedric about Projects, just east of Den Haag HS.",
+          thought: "Cedric and I made projects together. I’ll look just east of Den Haag HS, or go straight to Projects in the stacked green houses." },
+        structural: { place: "projects", hint: "Find Glass Aurora in Projects, at the back on the right.",
+          thought: "Cedric and I made the Glass Aurora Observatory. It’s in Projects, at the back of the big hall on the right." },
+        bucky: { place: "projects", hint: "Find Parshade in the big hall of Projects.",
+          thought: "Parshade is another project I made with Cedric. It’s in the big hall in Projects." },
+      },
+    },
+    skills: {
+      done: "Building performance. My hands do remember.",
+      steps: {
+        Xiaopan: { place: "pier", hint: "Ask Xiaopan about Skills, just west of the pier.",
+          thought: "Xiaopan knows all about building performance. I’ll look just west of the pier, or go straight to Skills in the yellow Cube Houses." },
+        performance: { place: "skills", hint: "Open the Building performance bench in Skills.",
+          thought: "Xiaopan and I did schoolwork on building performance. That bench is in Skills, at the back in the middle." },
+      },
+    },
+    about: {
+      done: "I’m Eda Akaltun. I remember.",
+      steps: {
+        about: { place: "about", hint: "Find About, in the red-brick houses by the Keukenhof ponds.",
+          thought: "One of the red-brick houses by the Keukenhof ponds is marked About. Is that where I live?" },
+        profile: { place: "about", hint: "Open the Profile display in About.",
+          thought: "The Profile display in the About house should tell me who I am." },
+      },
+    },
   };
+  const questSteps = Object.assign({}, ...Object.values(quests).map(quest => quest.steps));
   let savedQuests;
   try { savedQuests = JSON.parse(readPreference(questStorageKey)); } catch { savedQuests = null; }
-  if (Array.isArray(savedQuests?.guides)) {
-    savedQuests.guides = savedQuests.guides.map(name => name === "Ari" ? "Cedric" : name === "Sam" ? "Xiaopan" : name);
+  // Progress from before the story quests was saved per kind of step.
+  const savedList = name => Array.isArray(savedQuests?.[name]) ? savedQuests[name] : [];
+  const visited = new Set(savedList("buildings").filter(id => stops.some(stop => stop.id === id)));
+  const stepsDone = new Set([
+    ...savedList("steps"), ...savedList("guides"), ...savedList("experience"),
+    ...[...visited].map(id => id === "experience" ? "IGG" : id),
+  ].filter(step => Object.hasOwn(questSteps, step)));
+  const storyComplete = () => stepsDone.size === Object.keys(questSteps).length;
+  let justLeft;
+  // The next step is somewhere else than the building Eda just walked out of, unless nothing else is left.
+  function nextStep() {
+    const open = Object.keys(questSteps).filter(step => !stepsDone.has(step));
+    return open.find(step => questSteps[step].place !== justLeft) ?? open[0];
   }
-  const questProgress = Object.fromEntries(Object.entries(quests).map(([id, targets]) => [
-    id, new Set(Array.isArray(savedQuests?.[id]) ? savedQuests[id].filter(value => targets.includes(value)) : []),
-  ]));
   function renderQuests() {
     let completed = 0;
-    for (const [id, targets] of Object.entries(quests)) {
-      const count = questProgress[id].size;
-      const done = count === targets.length;
+    const next = nextStep();
+    for (const [id, { steps, done: finished }] of Object.entries(quests)) {
+      const names = Object.keys(steps);
+      const count = names.filter(step => stepsDone.has(step)).length;
+      const done = count === names.length;
       const entry = get("quest-" + id);
       entry.classList.toggle("complete", done);
-      if (id === "guides") {
-        const hints = {
-          Cedric: "Find Cedric east of Den Haag HS.",
-          Lena: "Meet Lena outside TU Delft Architecture (Education).",
-          Omar: "Find Omar at the Bait Shop by the harbor.",
-          IGG: "Head to work at IGG (Experience).",
-          Xiaopan: "Find Xiaopan west of the pier.",
-          structural: "Revisit Glass Aurora Observatory in Projects.",
-          miev: "Revisit MIEV in Projects.",
-        };
-        const next = targets.find(target => !questProgress.guides.has(target));
-        entry.querySelector("span").textContent = next ? hints[next] : "Four familiar faces. Two projects. It’s coming back to me.";
-      }
-      entry.querySelector("progress").max = targets.length;
+      entry.classList.toggle("current", names.includes(next));
+      entry.querySelector("span").textContent = done ? finished : steps[names.find(step => !stepsDone.has(step))].hint;
+      entry.querySelector("progress").max = names.length;
       entry.querySelector("progress").value = count;
-      entry.querySelector(".quest-count").textContent = done ? "✓ " + count + "/" + targets.length : count + "/" + targets.length;
+      entry.querySelector(".quest-count").textContent = (done ? "✓ " : "") + count + "/" + names.length;
       if (done) completed++;
     }
     get("quest-total").textContent = completed + "/" + Object.keys(quests).length;
   }
-  function recordQuest(id, target) {
-    if (!quests[id].includes(target) || questProgress[id].has(target)) return;
-    questProgress[id].add(target);
-    savePreference(questStorageKey, JSON.stringify(
-      Object.fromEntries(Object.entries(questProgress).map(([name, items]) => [name, [...items]]))));
+  function saveQuests() {
+    savePreference(questStorageKey, JSON.stringify({ steps: [...stepsDone], buildings: [...visited] }));
     renderQuests();
-    if (id === "guides" && questProgress.guides.size === quests.guides.length) {
-      const dialog = talk.open ? talk : exhibitDialog.open ? exhibitDialog : null;
-      const finish = () => say("I remember them now. Maybe these memories came through the portal with me.");
-      if (dialog) dialog.addEventListener("close", finish, { once: true });
-      else finish();
-    }
+  }
+  function recordStep(step) {
+    if (!Object.hasOwn(questSteps, step) || stepsDone.has(step)) return;
+    stepsDone.add(step);
+    saveQuests();
   }
   renderQuests();
 
@@ -152,13 +200,51 @@
     education: "My schools stand along the back wall. My thesis on using IFC models to assess climate risks is in the middle.",
     experience: "The Work desk has my current role. My internships and volunteering have their own displays.",
   };
-  const nextThoughts = {
-    about: "I should visit the About house first. It’s in the row of red-brick houses by the Keukenhof ponds.",
-    projects: "I should head to the Project Gallery next. It’s in the stacked green Zaandam houses.",
-    skills: "The Skills workshop is next. It’s in the yellow Cube Houses.",
-    education: "I should visit the Study Library next. It’s in the big Architecture building.",
-    experience: "I should visit the Cost Studio next. It’s in the round white IGG office.",
+  function suggestNext() {
+    const next = nextStep();
+    say(next ? questSteps[next].thought : "I found everyone and I remember who I am. Time for a walk along the pier.");
+  }
+  // Answers to “Where should I go next?”. Lena is the guide for Education, Omar for Experience, Cedric for Projects
+  // and Xiaopan for Skills. They point to their own building until its steps are done.
+  const directions = {
+    Lena: {
+      own: ["education", "school"],
+      tip: "Come inside, this is Education! Your schools are along the back wall and your thesis is in the middle.",
+      projects: "You do look a little lost. Go to Projects, in the stacked green Zaandam houses. It’s all your own work in there. Cedric knows it best.",
+      skills: "Try Skills, in the yellow Cube Houses next to Projects. Ask Xiaopan about it, he’s just west of the pier.",
+    },
+    Omar: {
+      own: ["IGG"],
+      tip: "To work! IGG is the round white office, marked Experience on your map. And after that, Projects is right next to it.",
+      projects: "Projects is just east of IGG, in the stacked green houses. Go see your own work for once.",
+      skills: "Skills. The yellow Cube Houses, right next to Projects. You can’t miss them.",
+    },
+    Cedric: {
+      own: ["structural", "bucky"],
+      tip: "To Projects! That’s the stacked green houses south of here. Look for Glass Aurora at the back of the big hall on the right. Our Parshade façade is in there too.",
+      skills: "Try Skills, in the yellow Cube Houses next to Projects. Ask Xiaopan about it. He’s just west of the pier.",
+    },
+    Xiaopan: {
+      own: ["performance"],
+      tip: "Skills, of course! The yellow Cube Houses, west of here. The Building performance bench is at the back in the middle. Building physics, ventilation, energy: it’s all there.",
+      projects: "Go to Projects, in the stacked green houses next to Skills. Cedric knows that place best. Look for Cedric by Den Haag HS.",
+    },
   };
+  function directionFrom(name) {
+    const { own, tip, ...others } = directions[name];
+    if (own.some(step => !stepsDone.has(step))) return tip;
+    const next = ["projects", "skills"].find(id => others[id] && !visited.has(id));
+    if (next) return others[next];
+    if (!stepsDone.has("about")) return "Have you been home yet? Go to About, in the red-brick houses by the Keukenhof ponds.";
+    return "You’ve seen the big ones already. Take a walk out on the pier, or go and see the flowers at the Keukenhof.";
+  }
+  function showGuide(name, message) {
+    get("guide-name").textContent = name;
+    get("guide-message").textContent = message;
+    get("explore-reply").hidden = false;
+    resetKeys();
+    talk.showModal();
+  }
   const landmarkThoughts = {
     station: "This is Den Haag HS. The NS trains leave from the platforms behind it.",
     forest: "The boulevard runs from the woods all the way down to the harbor.",
@@ -229,6 +315,7 @@
   const arrivalKey = "portfolioTownArrival";
   const positionKey = "portfolioTownPosition";
   const messageKey = "portfolioTownOmarText";
+  const endingKey = "portfolioTownEnding";
   let restarting = false;
   function savePosition() {
     if (restarting || sceneIndex !== lines.length) return;
@@ -260,7 +347,7 @@
     if (!confirm("Start again? This clears your character, location and quest progress. Display settings will stay the same.")) return;
     restarting = true;
     try {
-      for (const name of [arrivalKey, positionKey, questStorageKey, messageKey, "portfolioTownStartGuide"]) localStorage.removeItem(name);
+      for (const name of [arrivalKey, positionKey, questStorageKey, messageKey, endingKey, "portfolioTownStartGuide"]) localStorage.removeItem(name);
     } catch { /* No saved game when storage is disabled. */ }
     location.reload();
   });
@@ -334,7 +421,10 @@
       if (await chooseTraveler(saved.traveler)) {
         if (saved.index === lines.length) await restorePosition();
         showScene(saved.index, true);
-        if (saved.index === lines.length && readPreference(messageKey) === "pending") showOmarText();
+        if (saved.index === lines.length) {
+          if (readPreference(messageKey) === "pending") showOmarText();
+          else if (!room && startGuide.hidden && !storyComplete()) suggestNext();
+        }
       }
       else {
         nextLine.textContent = "Retry";
@@ -412,8 +502,9 @@
       dismissStartGuide();
       say(landmarkThoughts[stop.id]);
     } else if (leaving) {
-      const next = stops.find(building => !questProgress.buildings.has(building.id));
-      say(next ? nextThoughts[next.id] : "I’ve visited every building. I could walk out on the pier or head down to the beach.");
+      justLeft = stop.id;
+      renderQuests();
+      suggestNext();
     }
     canvas.focus({ preventScroll: true });
   }
@@ -458,9 +549,11 @@
     roomLoading = false;
     status.hidden = true;
     room = stop;
-    const firstVisit = !questProgress.buildings.has(stop.id);
-    recordQuest("buildings", stop.id);
-    if (stop.id === "experience" && questProgress.guides.has("Omar")) recordQuest("guides", "IGG");
+    const firstVisit = !visited.has(stop.id);
+    visited.add(stop.id);
+    justLeft = undefined;
+    recordStep(stop.id === "experience" ? "IGG" : stop.id);
+    saveQuests();
     dismissStartGuide();
     setPosition(...rooms[stop.id].spawn, "up");
     if (firstVisit) say(roomThoughts[stop.id]);
@@ -475,6 +568,7 @@
     return pin;
   });
 
+  const worldControls = new Map();
   for (const stop of destinations) {
     const button = document.createElement("button");
     button.type = "button";
@@ -498,8 +592,14 @@
       control.addEventListener("focus", () => hotspot.classList.add("highlight"));
       control.addEventListener("blur", () => hotspot.classList.remove("highlight"));
     }
+    worldControls.set(stop, [button, hotspot]);
     get("world-hotspots").append(hotspot);
     get(stop.room ? "world-buildings" : "world-landmarks").append(button);
+  }
+
+  function suggestedStop() {
+    const next = nextStep();
+    return next && destinations.find(stop => stop.id === questSteps[next].place);
   }
 
   function openWorldMap() {
@@ -507,6 +607,13 @@
     resetKeys();
     prepareWorldMap?.();
     prepareWorldMap = undefined;
+    const suggested = suggestedStop();
+    for (const [stop, controls] of worldControls) {
+      for (const control of controls) {
+        control.classList.toggle("suggested", stop === suggested);
+        control.setAttribute("aria-label", "Travel to " + stop.title + (stop === suggested ? " (suggested next)" : ""));
+      }
+    }
     world.showModal();
   }
   get("world-open").addEventListener("click", openWorldMap);
@@ -524,10 +631,10 @@
     results.replaceChildren();
     showPortfolioContent(results, portfolio => {
       results.innerHTML = portfolio.sections[display.target];
-      if (results.childElementCount && exhibitDialog.open) recordQuest("guides", display.target.split("/")[1]);
+      if (!results.childElementCount || !exhibitDialog.open) return;
+      const [section, part] = display.target.split("/");
+      recordStep(section === "education" ? "school" : section === "about" ? "profile" : part);
     });
-    recordQuest("displays", room.id);
-    if (room.id === "experience") recordQuest("experience", display.target.split("/")[1]);
     resetKeys();
     exhibitDialog.showModal();
     exhibitDialog.scrollTop = 0;
@@ -537,8 +644,8 @@
     const detail = event.target;
     if (!detail.open || !detail.matches("#panel-projects .case-study-disclosure")) return;
     const route = detail.closest("[data-project-route]")?.dataset.projectRoute;
-    if (route === "projects_stuctural.html") recordQuest("guides", "structural");
-    if (route === "projects_miev.html") recordQuest("guides", "miev");
+    if (route === "projects_stuctural.html") recordStep("structural");
+    if (route === "projects_bucky.html") recordStep("bucky");
   }, true);
 
   get("exhibit-close").addEventListener("click", () => exhibitDialog.close());
@@ -548,14 +655,27 @@
   });
 
   function showOmarText() {
+    get("explore-reply").hidden = true;
     get("guide-name").textContent = "Messages · Omar";
     get("guide-message").textContent = "Hey, enjoy lunch with Lena! I stopped by the Bait Shop for a few hooks. Come say hi before work? I’m right outside.";
     talk.classList.add("phone-message");
     talk.addEventListener("close", () => {
       talk.classList.remove("phone-message");
       savePreference(messageKey, "read");
+      say(stepsDone.has("education") ? questSteps.Omar.thought
+        : "Lunch first. The main entrance is just left of Lena. After that, Omar’s at the Bait Shop by the harbor.");
     }, { once: true });
     talk.showModal();
+  }
+
+  // Closing a conversation leaves Eda with one clear next step.
+  function suggestAfterTalk(topics) {
+    talk.addEventListener("close", () => {
+      if (storyComplete()) return;
+      const next = topics.find(step => !stepsDone.has(step));
+      if (next) say(questSteps[next].thought);
+      else suggestNext();
+    }, { once: true });
   }
 
   function interact() {
@@ -576,6 +696,7 @@
       return;
     }
     get("fishing-reply").hidden = true;
+    get("explore-reply").hidden = true;
     const statue = nearbyStatue();
     if (statue) {
       get("guide-name").textContent = statue.name;
@@ -589,27 +710,22 @@
       return;
     }
     if (shopkeeper && Math.hypot(hero.x / size - shopkeeper.x, hero.y / size - shopkeeper.y) <= 1.5) {
-      get("guide-name").textContent = "Omar";
-      if (questProgress.guides.has("Lena")) recordQuest("guides", "Omar");
       get("fishing-reply").hidden = false;
-      get("guide-message").textContent = "Hey, you. Shouldn’t you be working? IGG’s just west of Projects. Look for Experience on your map. I’ll be here… picking out one more lure.";
-      resetKeys();
-      talk.showModal();
+      showGuide("Omar", "Hey, you. Shouldn’t you be working? IGG’s just west of Projects. Look for Experience on your map. I’ll be here… picking out one more lure.");
+      recordStep("Omar");
+      suggestAfterTalk(directions.Omar.own);
       return;
     }
     const guide = guides.find(guide =>
       Math.abs(hero.x / size - guide.x) + Math.abs(hero.y / size - guide.y) <= 1.25);
     if (guide) {
-      if (guide.name === "Lena" && !questProgress.guides.has("Lena")) {
+      dismissStartGuide();
+      showGuide(guide.name, guide.message);
+      if (guide.name === "Lena" && !stepsDone.has("Lena") && !stepsDone.has("Omar")) {
         savePreference(messageKey, "pending");
         talk.addEventListener("close", showOmarText, { once: true });
-      }
-      recordQuest("guides", guide.name);
-      dismissStartGuide();
-      get("guide-name").textContent = guide.name;
-      get("guide-message").textContent = guide.message;
-      resetKeys();
-      talk.showModal();
+      } else suggestAfterTalk(directions[guide.name].own);
+      recordStep(guide.name);
       return;
     }
     const landmark = landmarks.find(item => distanceTo(item) <= 1);
@@ -617,6 +733,27 @@
       dismissStartGuide();
       say(landmarkThoughts[landmark.id]);
     }
+  }
+
+  // The closing words wait until every dialog and panel is closed, so they never interrupt reading.
+  let endingShown = readPreference(endingKey) === "seen";
+  function showEnding() {
+    if (endingShown || !storyComplete() || roomLoading || sceneIndex !== lines.length) return;
+    if (document.querySelector("dialog[open], .portfolio-window.is-open")) return;
+    endingShown = true;
+    savePreference(endingKey, "seen");
+    thought.hidden = true;
+    get("explore-reply").hidden = get("fishing-reply").hidden = true;
+    get("guide-name").textContent = "Eda";
+    get("guide-message").textContent = "I remember now. I’m Eda Akaltun, and all of this is mine. And in case I missed anything, I just realized there’s a portfolio website too! " +
+      "I can click the buttons at the bottom to open every part right here, or the Portfolio link at the top right for the 2D version.";
+    const game = get("town-game");
+    game.classList.add("show-portfolio-links");
+    talk.addEventListener("close", () => {
+      setTimeout(() => game.classList.remove("show-portfolio-links"), 8000);
+    }, { once: true });
+    resetKeys();
+    talk.showModal();
   }
 
   function goBack() {
@@ -637,6 +774,11 @@
   get("fishing-reply").addEventListener("click", () => {
     get("fishing-reply").hidden = true;
     get("guide-message").textContent = "Already packed your favorite snacks and your rod. Same spot as always? I’ll meet you after your shift at IGG.";
+    get("guide-close").focus();
+  });
+  get("explore-reply").addEventListener("click", () => {
+    get("explore-reply").hidden = true;
+    get("guide-message").textContent = directionFrom(get("guide-name").textContent);
     get("guide-close").focus();
   });
   get("guide-close").addEventListener("click", () => talk.close());
@@ -738,7 +880,8 @@
   document.addEventListener("click", event => {
     if (event.target.closest(".panel-toggle-btn, .tabs button")) fitPanels();
     const experienceTab = event.target.closest("#panel-experience .tabs button");
-    if (experienceTab) recordQuest("experience", experienceTab.dataset.tab);
+    if (experienceTab) recordStep(experienceTab.dataset.tab);
+    if (event.target.closest('#panel-skills .tabs button[data-tab="expertise"]')) recordStep("performance");
     if (event.target.closest('[data-target="panel-experience"]')) recordOpenExperience();
   });
   document.addEventListener("portfolioPanelReady", event => {
@@ -747,7 +890,7 @@
   function recordOpenExperience() {
     const panel = get("panel-experience");
     const activeTab = panel.querySelector(".tabs button.active");
-    if (panel.style.display === "block" && activeTab) recordQuest("experience", activeTab.dataset.tab);
+    if (panel.style.display === "block" && activeTab) recordStep(activeTab.dataset.tab);
   }
   document.addEventListener("mouseup", fitPanels);
   document.addEventListener("focusin", event => {
@@ -1204,6 +1347,7 @@
       if (time - nextFrame >= frameInterval) nextFrame = time;
       nextFrame += frameInterval;
       measureFrame(time, previous);
+      showEnding();
       const elapsed = Math.min(time - (previous ?? time), 80);
       accumulator += elapsed * (speedKeys.size ? 1.65 : 1);
       previous = time;
@@ -1333,6 +1477,15 @@
       }
 
       mini.drawImage(miniBackdrop, 0, 0);
+      const suggested = suggestedStop();
+      if (suggested) {
+        const x = Math.round(miniX + suggested.x * size * miniScale);
+        const y = Math.round(miniY + suggested.y * size * miniScale);
+        mini.fillStyle = "#1b2838";
+        mini.fillRect(x - 5, y - 5, 10, 10);
+        mini.fillStyle = "#ff8f6b";
+        mini.fillRect(x - 3, y - 3, 6, 6);
+      }
       mini.fillStyle = "#f4dc8b";
       const miniHeroX = (room ? room.x * size : hero.x) * miniScale;
       const miniHeroY = (room ? room.y * size : hero.y) * miniScale;

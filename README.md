@@ -61,7 +61,7 @@ npx serve .
 
 ## Credits
 
-- Town, vehicles, props and several characters: [Modern Exteriors](https://limezu.itch.io/modernexteriors) by [LimeZu](https://limezu.itch.io/)
+- Town, vehicles, props and several characters: [Modern Exteriors](https://limezu.itch.io/modernexteriors) (full version) by [LimeZu](https://limezu.itch.io/)
 - Interiors and several characters: [Modern Interiors](https://limezu.itch.io/moderninteriors) (free version, for non-commercial use) by [LimeZu](https://limezu.itch.io/)
 - Font: Silkscreen by Jason Kottke, under the [Open Font License](fonts/silkscreen-license.txt)
 - Skill icons: see [icon sources](portfolio/assets/skills/badge-credits/Icon%20sources.md)

@@ -709,7 +709,13 @@ body #panel-quest .panel-header, .portfolio-window .panel-header h2, .town-dialo
 #arrival-phone p, .phone-message #guide-message {
   background: #324c67; padding: 12px; margin: 6px 0 18px; font-size: 14px; line-height: 1.45;
 }
-#fishing-reply { margin: 0 var(--portfolio-gutter) 20px; }
+#explore-reply, #fishing-reply { margin: 0 var(--portfolio-gutter) 20px; }
+#explore-reply:not([hidden]) + #fishing-reply { margin-top: -8px; }
+.quest-entry.current strong::before { content: "▸ "; color: #ff8f6b; }
+.show-portfolio-links :is(.panel-toggles, .portfolio-home-link) { outline: 3px solid #ff8f6b; outline-offset: 3px; }
+#world-hotspots .suggested { outline: 3px solid #ff8f6b; outline-offset: 2px; }
+.world-destinations .suggested { border-color: #ff8f6b; }
+.world-destinations .suggested::after { content: "Next"; margin-inline-start: 8px; color: #ff8f6b; font: 11px var(--pixel-font); }
 @media (prefers-reduced-motion: no-preference) {
   #passport, #passport-cover, #arrival-phone { animation: passport-arrival .32s steps(7); }
   @keyframes passport-arrival { from { translate: 0 25px; opacity: 0; } }
