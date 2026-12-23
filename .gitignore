@@ -1,0 +1,37 @@
+# Only the files the game loads are published.
+# Asset packs, Tiled maps, scripts, release and ongebruikt stay on this computer.
+/*
+!/.gitignore
+!/.gitattributes
+!/.nojekyll
+!/README.md
+!/index.html
+!/css/
+!/js/
+!/fonts/
+!/scenes/
+!/characters/
+!/portfolio/
+!/docs/
+
+# Sprites and pictures the game no longer uses
+/characters/erio.png
+/characters/npc*.png
+/characters/secondBoss.png
+/scenes/camel-hijab.png
+
+# From the portfolio, the game only needs its texts and pictures
+/portfolio/*
+!/portfolio/content.js
+!/portfolio/assets/
+/portfolio/assets/home/
+/portfolio/assets/shared/*
+!/portfolio/assets/shared/logos/
+/portfolio/assets/projects/apidae/cover.jpg
+/portfolio/assets/skills/badge-de.png
+/portfolio/assets/skills/badge-fr.png
+
+*.log
+Thumbs.db
+desktop.ini
+.DS_Store
