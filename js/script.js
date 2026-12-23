@@ -1,11 +1,11 @@
 const panels = document.querySelectorAll(".draggable");
 const initiallyOpenPanels = new Set(["panel-quest"]);
 let topLayerIndex = 10000;
-document.querySelectorAll(".panel").forEach(panel => {
+document.querySelectorAll(".panel").forEach((panel) => {
   panel.style.display = initiallyOpenPanels.has(panel.id) ? "block" : "none";
 });
 
-document.querySelectorAll(".panel-toggle-btn").forEach(button => {
+document.querySelectorAll(".panel-toggle-btn").forEach((button) => {
   const expanded = initiallyOpenPanels.has(button.dataset.target);
   button.classList.toggle("active", expanded);
   button.setAttribute("aria-expanded", String(expanded));
@@ -17,14 +17,14 @@ initQuestPanelToggle();
 initGameControls();
 initLayerOrdering();
 
-panels.forEach(panel => {
+panels.forEach((panel) => {
   const header = panel.querySelector(".panel-header") || panel;
 
   let isDragging = false;
   let offsetX = 0;
   let offsetY = 0;
 
-  header.addEventListener("mousedown", e => {
+  header.addEventListener("mousedown", (e) => {
     if (e.target.classList.contains("close-btn")) return;
 
     isDragging = true;
@@ -34,7 +34,7 @@ panels.forEach(panel => {
     bringToFront(panel);
   });
 
-  document.addEventListener("mousemove", e => {
+  document.addEventListener("mousemove", (e) => {
     if (!isDragging) return;
 
     panel.style.left = `${e.clientX - offsetX}px`;
@@ -46,13 +46,15 @@ panels.forEach(panel => {
   });
 });
 
-document.querySelectorAll(".close-btn").forEach(button => {
-  button.addEventListener("click", e => {
+document.querySelectorAll(".close-btn").forEach((button) => {
+  button.addEventListener("click", (e) => {
     const panel = e.target.closest(".panel");
     if (!panel) return;
 
     closePanel(panel);
-    const toggle = document.querySelector(`.panel-toggle-btn[data-target="${panel.id}"]`);
+    const toggle = document.querySelector(
+      `.panel-toggle-btn[data-target="${panel.id}"]`,
+    );
     if (toggle) {
       toggle.classList.remove("active");
       toggle.setAttribute("aria-expanded", "false");
@@ -61,7 +63,7 @@ document.querySelectorAll(".close-btn").forEach(button => {
   });
 });
 
-document.querySelectorAll(".panel-toggle-btn").forEach(button => {
+document.querySelectorAll(".panel-toggle-btn").forEach((button) => {
   button.addEventListener("click", () => {
     const targetId = button.dataset.target;
     const panel = document.getElementById(targetId);
@@ -75,17 +77,6 @@ document.querySelectorAll(".panel-toggle-btn").forEach(button => {
   });
 });
 
-function getTopZIndex() {
-  let highest = 1;
-
-  document.querySelectorAll(".panel").forEach(panel => {
-    const z = parseInt(window.getComputedStyle(panel).zIndex) || 1;
-    if (z > highest) highest = z;
-  });
-
-  return highest;
-}
-
 function bringToFront(element) {
   topLayerIndex += 1;
   element.style.zIndex = topLayerIndex;
@@ -97,9 +88,15 @@ function openPanel(panel) {
   panel.tabIndex = -1;
   bringToFront(panel);
   panel.focus({ preventScroll: true });
-  if (!panel.dataset.portfolioReady && !panel.querySelector(".portfolio-loading")) {
-    showPortfolioContent(panel, portfolio => {
-      panel.insertAdjacentHTML("beforeend", portfolio.panelMarkup[panel.id.slice("panel-".length)]);
+  if (
+    !panel.dataset.portfolioReady &&
+    !panel.querySelector(".portfolio-loading")
+  ) {
+    showPortfolioContent(panel, (portfolio) => {
+      panel.insertAdjacentHTML(
+        "beforeend",
+        portfolio.panelMarkup[panel.id.slice("panel-".length)],
+      );
       panel.dataset.portfolioReady = "true";
       initTabs(panel);
       panel.dispatchEvent(new Event("portfolioPanelReady", { bubbles: true }));
@@ -113,30 +110,37 @@ function closePanel(panel) {
 }
 
 function initLayerOrdering() {
-  document.querySelectorAll(".panel, .static-character, .minimap-panel").forEach(element => {
-    element.addEventListener("pointerdown", () => {
-      bringToFront(element.closest(".character-hud") ?? element);
+  document
+    .querySelectorAll(".panel, .static-character, .minimap-panel")
+    .forEach((element) => {
+      element.addEventListener("pointerdown", () => {
+        bringToFront(element.closest(".character-hud") ?? element);
+      });
     });
-  });
 }
 
 function initTabs(container) {
   const tabButtons = container.querySelectorAll(".tabs button");
-  const categories = container.querySelectorAll(".town-content > [data-category]");
+  const categories = container.querySelectorAll(
+    ".town-content > [data-category]",
+  );
 
-  tabButtons.forEach(button => {
+  tabButtons.forEach((button) => {
     button.addEventListener("click", () => {
       const tabName = button.dataset.tab;
       if (button.classList.contains("active")) return;
 
-      tabButtons.forEach(tabButton => {
+      tabButtons.forEach((tabButton) => {
         const active = tabButton.dataset.tab === tabName;
         tabButton.classList.toggle("active", active);
         tabButton.setAttribute("aria-pressed", String(active));
       });
 
-      categories.forEach(category => {
-        category.classList.toggle("active", category.dataset.category === tabName);
+      categories.forEach((category) => {
+        category.classList.toggle(
+          "active",
+          category.dataset.category === tabName,
+        );
       });
       container.scrollTop = 0;
     });
@@ -148,7 +152,7 @@ function initCharacterPanelToggle() {
   const collapseButton = document.querySelector(".character-collapse-btn");
   if (!characterPanel || !collapseButton) return;
 
-  collapseButton.addEventListener("click", event => {
+  collapseButton.addEventListener("click", (event) => {
     event.stopPropagation();
     setCharacterPanelCollapsed(!characterPanel.classList.contains("collapsed"));
   });
@@ -167,7 +171,10 @@ function setCharacterPanelCollapsed(isCollapsed) {
   characterPanel.classList.toggle("collapsed", isCollapsed);
   const toggle = characterPanel.querySelector(".character-collapse-btn");
   toggle.setAttribute("aria-expanded", String(!isCollapsed));
-  toggle.setAttribute("aria-label", isCollapsed ? "Expand character panel" : "Collapse character panel");
+  toggle.setAttribute(
+    "aria-label",
+    isCollapsed ? "Expand character panel" : "Collapse character panel",
+  );
   toggle.textContent = isCollapsed ? "+" : "−";
   document.body.classList.toggle("character-collapsed", isCollapsed);
 }
@@ -177,7 +184,7 @@ function initMinimapPanelToggle() {
   const collapseButton = document.querySelector(".minimap-collapse-btn");
   if (!minimapPanel || !collapseButton) return;
 
-  collapseButton.addEventListener("click", event => {
+  collapseButton.addEventListener("click", (event) => {
     event.stopPropagation();
     minimapPanel.classList.add("collapsed");
   });
@@ -194,7 +201,7 @@ function initQuestPanelToggle() {
   const collapseButton = document.querySelector(".quest-collapse-btn");
   if (!questPanel || !collapseButton) return;
 
-  collapseButton.addEventListener("click", event => {
+  collapseButton.addEventListener("click", (event) => {
     event.stopPropagation();
     questPanel.classList.add("collapsed");
   });
@@ -207,22 +214,29 @@ function initQuestPanelToggle() {
 }
 
 function initGameControls() {
-  document.querySelectorAll(".walk-btn").forEach(button => {
+  document
+    .querySelector(".game-controls")
+    .addEventListener("contextmenu", (event) => event.preventDefault());
+  document.querySelectorAll(".walk-btn").forEach((button) => {
     const direction = button.dataset.direction;
 
-    const press = event => {
+    const press = (event) => {
       event.preventDefault();
       button.classList.add("active");
       window.portfolioOverworldControls?.press(direction);
     };
 
-    const release = event => {
+    const release = (event) => {
       event.preventDefault();
       button.classList.remove("active");
       window.portfolioOverworldControls?.release(direction);
     };
 
     button.addEventListener("pointerdown", press);
+    // A long touch would otherwise start selecting text on iPhones.
+    button.addEventListener("touchstart", (event) => event.preventDefault(), {
+      passive: false,
+    });
     button.addEventListener("pointerup", release);
     button.addEventListener("pointerleave", release);
     button.addEventListener("pointercancel", release);

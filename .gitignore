@@ -4,6 +4,7 @@
 !/.gitignore
 !/.gitattributes
 !/.nojekyll
+!/.prettierignore
 !/README.md
 !/index.html
 !/css/

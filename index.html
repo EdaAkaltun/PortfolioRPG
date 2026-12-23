@@ -1,316 +1,834 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="description" content="Explore construction cost engineering, BIM skills, and projects by Eda Akaltun on a walkable pixel-art street.">
-  <title>PortfolioRPG · Eda Akaltun</title>
-  <script>if (location.protocol !== "file:") window.streetDownload = fetch("scenes/street.webp", { priority: "high" }).catch(() => null);</script>
-  <link rel="stylesheet" href="css/street-background.css">
-  <link rel="stylesheet" href="css/style.css">
-  <link rel="stylesheet" href="css/hud.css">
-  <script defer src="js/panels.js"></script>
-  <script defer src="scenes/scenes.js"></script>
-  <script defer src="js/town.js"></script>
-  <script defer src="js/filter.js"></script>
-  <script defer src="js/script.js"></script>
-</head>
-<body>
-  <section id="town-loading" aria-labelledby="loading-title">
-    <h1 id="loading-title" class="sr-only">PortfolioRPG</h1>
-    <div class="loader-inner">
-      <div id="loading-progress" class="battery" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
-      <p id="loading-message" role="status">Loading</p>
-      <button id="loading-retry" class="town-link" type="button" hidden>Reload game</button>
-      <noscript><p>Enable JavaScript to play PortfolioRPG.</p></noscript>
-    </div>
-  </section>
-  <div id="town-game" class="arriving" inert>
-  <nav class="town-links" aria-label="Game options">
-    <button id="fps-open" type="button" aria-haspopup="dialog" aria-controls="performance-panel" title="View performance"><strong id="fps-value">–</strong>FPS</button>
-    <button id="animation-toggle" type="button" aria-label="Animations" aria-pressed="true"><span>Animations</span><strong id="animation-state">On</strong></button>
-    <button id="filter-open" type="button" aria-label="Settings" title="Settings" aria-controls="filter-settings" aria-expanded="false">
-      <svg viewBox="0 0 16 16" width="24" height="24" aria-hidden="true" fill="currentColor" fill-rule="evenodd" shape-rendering="crispEdges"><path d="M6 0h4v2h2V1h2v1h1v2h-1v2h2v4h-2v2h1v2h-1v1h-2v-1h-2v2H6v-2H4v1H2v-1H1v-2h1v-2H0V6h2V4H1V2h1V1h2v1h2z M6 5h4v1h1v4h-1v1H6v-1H5V6h1z"/></svg>
-    </button>
-    <a class="town-link portfolio-home-link" href="https://edaakaltun.github.io/Portfolio/" target="_blank" rel="noopener noreferrer">Portfolio <span aria-hidden="true">↗</span></a>
-  </nav>
-  <dialog id="performance-panel" aria-labelledby="performance-title">
-    <form method="dialog" class="town-dialog-bar">
-      <h2 id="performance-title">Performance</h2>
-      <button class="town-link">Close</button>
-    </form>
-    <dl>
-      <dt>Frame rate</dt><dd id="perf-rate">–</dd>
-      <dt>Average frame time</dt><dd id="perf-average">–</dd>
-      <dt>Slow frames (&gt; 33 ms)</dt><dd id="perf-slow">–</dd>
-      <dt>Page load</dt><dd id="perf-load">–</dd>
-      <dt>Game ready</dt><dd id="perf-ready">–</dd>
-    </dl>
-    <p>Frame statistics update every second while this tab is visible.</p>
-  </dialog>
-
-<div class="street-background">
-  <canvas id="street-canvas" tabindex="-1" aria-label="Portfolio town. Use arrow keys, WASD, or the D-pad to walk. Hold Shift to speed-walk."></canvas>
-  <div id="room-logos" aria-hidden="true" hidden></div>
-  <div class="town-pins" id="town-pins" aria-hidden="true"></div>
-  <p id="town-status" role="status" hidden></p>
-</div>
-
-<div class="character-hud">
-<div class="static-character">
-  <div class="panel-header">
-    <span>Character</span>
-    <button class="character-collapse-btn" type="button" aria-label="Collapse character panel" aria-expanded="true" aria-controls="player-profile">−</button>
-  </div>
-
-  <div class="profile-content" id="player-profile">
-    <div class="avatar">
-      <div class="avatar-sprite town-avatar" aria-label="Player character"></div>
-    </div>
-
-    <div class="character-info">
-      <h2>Eda Akaltun</h2>
-      <p>Construction cost engineer</p>
-      <p>IGG Bouweconomie</p>
-    </div>
-  </div>
-</div>
-</div>
-
-  <aside id="start-guide" aria-label="Getting started" hidden>
-    <p><span class="start-keyboard">Walk with <kbd>WASD</kbd> or the arrow keys. Press <kbd>E</kbd> beside a label to interact.</span><span class="start-touch">Walk with the D-pad. Tap <kbd>A</kbd> beside a label to interact.</span></p>
-    <button id="start-guide-dismiss" type="button" class="town-link">Got it</button>
-  </aside>
-  <div id="town-thought" role="status" hidden>
-    <strong>Eda</strong>
-    <span id="thought-line"></span>
-  </div>
-
-  <div class="desktop">
-    <div id="panel-projects" class="panel portfolio-window projects-panel draggable" role="region" aria-labelledby="projects-heading">
-      <div class="panel-header">
-        <h2 id="projects-heading">Projects</h2>
-        <button class="close-btn" type="button" aria-label="Close Projects">×</button>
-      </div>
-    </div>
-
-    <div id="panel-about" class="panel portfolio-window draggable" role="region" aria-labelledby="about-heading">
-      <div class="panel-header">
-        <h2 id="about-heading">About Eda</h2>
-        <button class="close-btn" type="button" aria-label="Close About Eda">×</button>
-      </div>
-    </div>
-
-    <div id="panel-summary" class="panel portfolio-window draggable" role="region" aria-labelledby="summary-heading">
-      <div class="panel-header">
-        <h2 id="summary-heading">Professional summary</h2>
-        <button class="close-btn" type="button" aria-label="Close Professional summary">×</button>
-      </div>
-    </div>
-
-    <div id="panel-skills" class="panel portfolio-window skills-panel draggable" role="region" aria-labelledby="skills-heading">
-      <div class="panel-header">
-        <h2 id="skills-heading">Skills</h2>
-        <button class="close-btn" type="button" aria-label="Close Skills">×</button>
-      </div>
-    </div>
-
-    <div id="panel-experience" class="panel portfolio-window draggable" role="region" aria-labelledby="experience-heading">
-      <div class="panel-header">
-        <h2 id="experience-heading">Experience</h2>
-        <button class="close-btn" type="button" aria-label="Close Experience">×</button>
-      </div>
-    </div>
-
-    <div id="panel-education" class="panel portfolio-window education-panel draggable" role="region" aria-labelledby="education-heading">
-      <div class="panel-header">
-        <h2 id="education-heading">Education</h2>
-        <button class="close-btn" type="button" aria-label="Close Education">×</button>
-      </div>
-    </div>
-
-    <div class="minimap-panel" aria-label="Minimap">
-      <div class="panel-header">
-        <button id="world-open" type="button" aria-label="Open the world map">World map</button>
-        <button class="minimap-collapse-btn" type="button" aria-label="Collapse minimap">−</button>
-      </div>
-      <canvas id="minimap-canvas" width="216" height="120"></canvas>
-    </div>
-
-    <div id="panel-quest" class="panel draggable" style="right:14px; width:240px;">
-      <div class="panel-header">
-        <span>Quest log</span><span id="quest-total" aria-live="polite">0/5</span>
-        <button class="quest-collapse-btn" type="button" aria-label="Collapse quest log">-</button>
-      </div>
-      <div class="quest-box">
-        <div class="quest-entry" id="quest-lunch">
-          <strong>Lunch with Lena</strong>
-          <span>Meet Lena outside TU Delft Architecture (Education).</span>
-          <div class="quest-meter"><progress max="3" value="0" aria-label="Lunch with Lena progress"></progress><span class="quest-count" aria-live="polite">0/3</span></div>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="Explore construction cost engineering, BIM skills, and projects by Eda Akaltun on a walkable pixel-art street."
+    />
+    <title>PortfolioRPG · Eda Akaltun</title>
+    <script>
+      if (location.protocol !== "file:")
+        window.streetDownload = fetch("scenes/street.webp", {
+          priority: "high",
+        }).catch(() => null);
+    </script>
+    <link rel="stylesheet" href="css/street-background.css" />
+    <link rel="stylesheet" href="css/style.css" />
+    <link rel="stylesheet" href="css/hud.css" />
+    <script defer src="js/panels.js"></script>
+    <script defer src="scenes/scenes.js"></script>
+    <script defer src="js/story.js"></script>
+    <script defer src="js/artwork.js"></script>
+    <script defer src="js/town.js"></script>
+    <script defer src="js/filter.js"></script>
+    <script defer src="js/script.js"></script>
+  </head>
+  <body>
+    <section id="town-loading" aria-labelledby="loading-title">
+      <h1 id="loading-title" class="sr-only">PortfolioRPG</h1>
+      <div class="loader-inner">
+        <div
+          id="loading-progress"
+          class="battery"
+          role="progressbar"
+          aria-label="Loading"
+          aria-valuemin="0"
+          aria-valuemax="100"
+          aria-valuenow="0"
+        >
+          <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
         </div>
-        <div class="quest-entry" id="quest-work">
-          <strong>Off to work</strong>
-          <span>Say hi to Omar at the Bait Shop by the harbor.</span>
-          <div class="quest-meter"><progress max="5" value="0" aria-label="Off to work progress"></progress><span class="quest-count" aria-live="polite">0/5</span></div>
-        </div>
-        <div class="quest-entry" id="quest-projects">
-          <strong>Projects with Cedric</strong>
-          <span>Ask Cedric about Projects, just east of Den Haag HS.</span>
-          <div class="quest-meter"><progress max="3" value="0" aria-label="Projects with Cedric progress"></progress><span class="quest-count" aria-live="polite">0/3</span></div>
-        </div>
-        <div class="quest-entry" id="quest-skills">
-          <strong>Skills with Xiaopan</strong>
-          <span>Ask Xiaopan about Skills, just west of the pier.</span>
-          <div class="quest-meter"><progress max="2" value="0" aria-label="Skills with Xiaopan progress"></progress><span class="quest-count" aria-live="polite">0/2</span></div>
-        </div>
-        <div class="quest-entry" id="quest-about">
-          <strong>Who is Eda Akaltun?</strong>
-          <span>Find About, in the red-brick houses by the Keukenhof ponds.</span>
-          <div class="quest-meter"><progress max="2" value="0" aria-label="Who is Eda Akaltun? progress"></progress><span class="quest-count" aria-live="polite">0/2</span></div>
-        </div>
+        <p id="loading-message" role="status">Loading</p>
+        <button id="loading-retry" class="town-link" type="button" hidden>
+          Reload game
+        </button>
+        <noscript><p>Enable JavaScript to play PortfolioRPG.</p></noscript>
       </div>
-    </div>
-    <div id="panel-stats" class="panel portfolio-window draggable" role="region" aria-labelledby="contact-heading">
-      <div class="panel-header">
-        <h2 id="contact-heading">Contact</h2>
-        <button class="close-btn" type="button" aria-label="Close Contact">×</button>
-      </div>
-    </div>
-
-  </div>
-
-  <div class="panel-toggles">
-    <button class="panel-toggle-btn" data-target="panel-summary" aria-label="Professional summary"><svg aria-hidden="true" viewBox="0 0 16 16" width="24" height="24" shape-rendering="crispEdges"><path fill="#f6e6bd" d="M3 1h8v2h2v12H3z"/><path fill="#25344a" d="M5 5h6v1H5zM5 8h6v1H5zM5 11h4v1H5z"/></svg></button>
-    <button class="panel-toggle-btn" data-target="panel-about" aria-label="About Me"><svg aria-hidden="true" viewBox="0 0 16 16" width="24" height="24" shape-rendering="crispEdges"><path fill="#a5dbdb" d="M6 1h4v1h1v5h-1v1H6V7H5V2h1zM4 9h8v1h2v2h1v3H1v-3h1v-2h2z"/><path fill="#25344a" d="M6 9h4v1H9v1H7v-1H6z"/></svg></button>
-    <button class="panel-toggle-btn" data-target="panel-projects" aria-label="Projects"><svg aria-hidden="true" viewBox="0 0 16 16" width="24" height="24" shape-rendering="crispEdges"><path fill="#ffcf73" d="M1 3h6v2h8v9H1z"/><path fill="#25344a" d="M1 6h14v1H1zM2 7h1v2H2z"/></svg></button>
-    <button class="panel-toggle-btn" data-target="panel-skills" aria-label="Skills"><svg aria-hidden="true" viewBox="0 0 16 16" width="24" height="24" shape-rendering="crispEdges"><path fill="#a6d9f5" d="M7 1h2v3h2v2h3v3h-3v2H9v4H7v-4H5V9H2V6h3V4h2z"/><path fill="#25344a" d="M7 6h2v3H7z"/></svg></button>
-    <button class="panel-toggle-btn" data-target="panel-experience" aria-label="Experience"><svg aria-hidden="true" viewBox="0 0 16 16" width="24" height="24" shape-rendering="crispEdges"><path fill="#eda684" d="M5 2h6v3h4v9H1V5h4z"/><path fill="#25344a" d="M6 3h4v2H6zM1 8h5v1H1zM10 8h5v1h-5zM7 8h2v2H7z"/></svg></button>
-    <button class="panel-toggle-btn" data-target="panel-education" aria-label="Education"><svg aria-hidden="true" viewBox="0 0 16 16" width="24" height="24" shape-rendering="crispEdges"><path fill="#bdb1f4" d="M1 5h3V4h2V3h4v1h2v1h3v2h-2v1h-2v1H9v1H7V9H5V8H3V7H1zM4 10h2v1h4v-1h2v3h-2v1H6v-1H4zM14 8h1v5h-1z"/></svg></button>
-    <button class="panel-toggle-btn" data-target="panel-stats" aria-label="Contact"><svg aria-hidden="true" viewBox="0 0 16 16" width="24" height="24" shape-rendering="crispEdges"><path fill="#f7dfad" d="M1 3h14v10H1z"/><path fill="#25344a" d="M1 4h2v1h2v2H3V6H1zM5 7h2v1h2V7h2v2H9v1H7V9H5zM11 5h2V4h2v2h-2v1h-2z"/></svg></button>
-  </div>
-
-  <div class="game-controls" aria-label="Movement controls">
-    <div class="action-buttons">
-      <button class="action-btn action-a" type="button" aria-label="Interact">A</button>
-      <button class="action-btn action-b" type="button" aria-label="Close panel or leave building">B</button>
-    </div>
-    <div class="walk-pad">
-      <button class="walk-btn walk-up" type="button" data-direction="up" aria-label="Walk up">▲</button>
-      <button class="walk-btn walk-left" type="button" data-direction="left" aria-label="Walk left">◀</button>
-      <span class="walk-center" aria-hidden="true"></span>
-      <button class="walk-btn walk-right" type="button" data-direction="right" aria-label="Walk right">▶</button>
-      <button class="walk-btn walk-down" type="button" data-direction="down" aria-label="Walk down">▼</button>
-    </div>
-  </div>
-
-    <dialog id="world-map" aria-labelledby="world-title">
-    <div class="town-dialog-bar"><h2 id="world-title">World map</h2><button class="town-link" id="world-close" type="button">Back to town</button></div>
-    <div class="world-layout">
-      <div class="world-stage"><canvas id="world-canvas" aria-label="Overview of the town"></canvas><div id="world-hotspots"></div></div>
-      <div id="world-list" aria-label="Fast travel">
-        <section aria-labelledby="world-buildings-title">
-          <h3 id="world-buildings-title">Portfolio buildings</h3>
-          <div id="world-buildings" class="world-destinations"></div>
-        </section>
-        <section aria-labelledby="world-landmarks-title">
-          <h3 id="world-landmarks-title">Landmarks</h3>
-          <div id="world-landmarks" class="world-destinations"></div>
-        </section>
-      </div>
-    </div>
-  </dialog>
-    <dialog id="filter-settings" aria-labelledby="filter-title">
-    <form method="dialog">
-      <div class="town-dialog-bar"><strong id="filter-title">Settings</strong><button class="town-link" type="submit">Done</button></div>
-      <label class="cap-row">FPS cap
-        <select id="fps-cap">
-          <option value="30">30 FPS</option>
-          <option value="60" selected>60 FPS</option>
-          <option value="90">90 FPS</option>
-          <option value="120">120 FPS</option>
-          <option value="144">144 FPS</option>
-          <option value="0">Unlimited</option>
-        </select>
-      </label>
-      <button class="town-link" id="fullscreen" type="button" hidden>Fullscreen</button>
-      <h3>Filter settings</h3>
-      <label class="filter-switch"><input id="filter-enabled" type="checkbox"> Enable filter</label>
-      <label class="filter-row"><span>Brightness</span><input id="filter-brightness" name="brightness" type="range" min="45" max="155" value="100"><output for="filter-brightness">100%</output></label>
-      <label class="filter-row"><span>Contrast</span><input id="filter-contrast" name="contrast" type="range" min="50" max="150" value="100"><output for="filter-contrast">100%</output></label>
-      <label class="filter-row"><span>Saturation</span><input id="filter-saturation" name="saturation" type="range" min="0" max="180" value="100"><output for="filter-saturation">100%</output></label>
-      <label class="filter-row"><span>Warmth</span><input id="filter-warmth" name="warmth" type="range" min="0" max="65" value="0"><output for="filter-warmth">0%</output></label>
-      <label class="filter-row"><span>Hue</span><input id="filter-hue" name="hue" type="range" min="-180" max="180" value="0"><output for="filter-hue">0°</output></label>
-      <button id="filter-reset" class="town-link" type="button">Reset filter</button>
-      <h3>Adventure</h3>
-      <button id="restart-game" class="town-link" type="button">Reset game and play again</button>
-    </form>
-  </dialog>
-  <dialog id="town-exhibit" aria-labelledby="exhibit-title">
-    <div class="town-dialog-bar">
-      <h2 id="exhibit-title"></h2>
-      <button id="exhibit-close" type="button" class="town-link" autofocus>Back to room</button>
-    </div>
-    <div id="exhibit-results" class="exhibit-content"></div>
-  </dialog>
-  <dialog id="town-talk" aria-labelledby="guide-name">
-    <div class="town-dialog-bar"><strong id="guide-name"></strong><button id="guide-close" type="button" class="town-link">Close</button></div>
-    <p id="guide-message"></p>
-    <button id="explore-reply" class="town-link" type="button" hidden>Where should I go next?</button>
-    <button id="fishing-reply" class="town-link" type="button" hidden>Fishing after work?</button>
-  </dialog>
-  <dialog id="town-intro" aria-labelledby="story-title" data-stage="choose">
-    <section id="traveler-choice">
-      <h1>Choose your character</h1>
-      <div id="travelers" role="group" aria-label="Characters"></div>
-      <p id="choice-note">Your choice is permanent for this adventure.</p>
     </section>
-    <div id="passport-cover" hidden>
-      <span>Europese Unie</span>
-      <strong>Koninkrijk der Nederlanden</strong>
-      <svg viewBox="0 0 24 26" width="60" height="65" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true">
-        <path d="M11 0h2v2h2v2h-2v2h-2V4H9V2h2zM3 4h2v2h2v2h3V6h4v2h3V6h2V4h2v6H3z"/>
-        <path fill-rule="evenodd" d="M3 12h18v8h-2v2h-3v2h-3v2h-2v-2H8v-2H5v-2H3zM5 14v5h2v2h3v1h4v-1h3v-2h2v-5z"/>
-      </svg>
-      <span>Paspoort</span>
+    <div id="town-game" class="arriving" inert>
+      <nav class="town-links" aria-label="Game options">
+        <button
+          id="fps-open"
+          type="button"
+          aria-haspopup="dialog"
+          aria-controls="performance-panel"
+          title="View performance"
+        >
+          <strong id="fps-value">–</strong>FPS
+        </button>
+        <button
+          id="animation-toggle"
+          type="button"
+          aria-label="Animations"
+          aria-pressed="true"
+        >
+          <span>Animations</span><strong id="animation-state">On</strong>
+        </button>
+        <button
+          id="filter-open"
+          type="button"
+          aria-label="Settings"
+          title="Settings"
+          aria-controls="filter-settings"
+          aria-expanded="false"
+        >
+          <svg
+            viewBox="0 0 16 16"
+            width="24"
+            height="24"
+            aria-hidden="true"
+            fill="currentColor"
+            fill-rule="evenodd"
+            shape-rendering="crispEdges"
+          >
+            <path
+              d="M6 0h4v2h2V1h2v1h1v2h-1v2h2v4h-2v2h1v2h-1v1h-2v-1h-2v2H6v-2H4v1H2v-1H1v-2h1v-2H0V6h2V4H1V2h1V1h2v1h2z M6 5h4v1h1v4h-1v1H6v-1H5V6h1z"
+            />
+          </svg>
+        </button>
+        <a
+          class="town-link portfolio-home-link"
+          href="https://edaakaltun.github.io/Portfolio/"
+          target="_blank"
+          rel="noopener noreferrer"
+          >Portfolio <span aria-hidden="true">↗</span></a
+        >
+      </nav>
+      <dialog id="performance-panel" aria-labelledby="performance-title">
+        <form method="dialog" class="town-dialog-bar">
+          <h2 id="performance-title">Performance</h2>
+          <button class="town-link">Close</button>
+        </form>
+        <dl>
+          <dt>Frame rate</dt>
+          <dd id="perf-rate">–</dd>
+          <dt>Average frame time</dt>
+          <dd id="perf-average">–</dd>
+          <dt>Slow frames (&gt; 33 ms)</dt>
+          <dd id="perf-slow">–</dd>
+          <dt>Page load</dt>
+          <dd id="perf-load">–</dd>
+          <dt>Game ready</dt>
+          <dd id="perf-ready">–</dd>
+        </dl>
+        <p>Frame statistics update every second while this tab is visible.</p>
+      </dialog>
+
+      <div class="street-background">
+        <canvas
+          id="street-canvas"
+          tabindex="-1"
+          aria-label="Portfolio town. Use arrow keys, WASD, or the D-pad to walk. Hold Shift to speed-walk."
+        ></canvas>
+        <div id="room-logos" aria-hidden="true" hidden></div>
+        <div class="town-pins" id="town-pins" aria-hidden="true"></div>
+        <p id="town-status" role="status" hidden></p>
+      </div>
+
+      <div class="character-hud">
+        <div class="static-character">
+          <div class="panel-header">
+            <span>Character</span>
+            <button
+              class="character-collapse-btn"
+              type="button"
+              aria-label="Collapse character panel"
+              aria-expanded="true"
+              aria-controls="player-profile"
+            >
+              −
+            </button>
+          </div>
+
+          <div class="profile-content" id="player-profile">
+            <div class="avatar">
+              <div
+                class="avatar-sprite town-avatar"
+                aria-label="Player character"
+              ></div>
+            </div>
+
+            <div class="character-info">
+              <h2>Eda Akaltun</h2>
+              <p>Construction cost engineer</p>
+              <p>IGG Bouweconomie</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <aside id="start-guide" aria-label="Getting started" hidden>
+        <p>
+          <span class="start-keyboard"
+            >Walk with <kbd>WASD</kbd> or the arrow keys. Press
+            <kbd>E</kbd> beside a label to interact.</span
+          ><span class="start-touch"
+            >Walk with the D-pad. Tap <kbd>A</kbd> beside a label to
+            interact.</span
+          >
+        </p>
+        <button id="start-guide-dismiss" type="button" class="town-link">
+          Got it
+        </button>
+      </aside>
+      <div id="town-thought" role="status" hidden>
+        <strong>Eda</strong>
+        <span id="thought-line"></span>
+      </div>
+
+      <div class="desktop">
+        <div
+          id="panel-projects"
+          class="panel portfolio-window projects-panel draggable"
+          role="region"
+          aria-labelledby="projects-heading"
+        >
+          <div class="panel-header">
+            <h2 id="projects-heading">Projects</h2>
+            <button class="close-btn" type="button" aria-label="Close Projects">
+              ×
+            </button>
+          </div>
+        </div>
+
+        <div
+          id="panel-about"
+          class="panel portfolio-window draggable"
+          role="region"
+          aria-labelledby="about-heading"
+        >
+          <div class="panel-header">
+            <h2 id="about-heading">About Eda</h2>
+            <button
+              class="close-btn"
+              type="button"
+              aria-label="Close About Eda"
+            >
+              ×
+            </button>
+          </div>
+        </div>
+
+        <div
+          id="panel-summary"
+          class="panel portfolio-window draggable"
+          role="region"
+          aria-labelledby="summary-heading"
+        >
+          <div class="panel-header">
+            <h2 id="summary-heading">Professional summary</h2>
+            <button
+              class="close-btn"
+              type="button"
+              aria-label="Close Professional summary"
+            >
+              ×
+            </button>
+          </div>
+        </div>
+
+        <div
+          id="panel-skills"
+          class="panel portfolio-window skills-panel draggable"
+          role="region"
+          aria-labelledby="skills-heading"
+        >
+          <div class="panel-header">
+            <h2 id="skills-heading">Skills</h2>
+            <button class="close-btn" type="button" aria-label="Close Skills">
+              ×
+            </button>
+          </div>
+        </div>
+
+        <div
+          id="panel-experience"
+          class="panel portfolio-window draggable"
+          role="region"
+          aria-labelledby="experience-heading"
+        >
+          <div class="panel-header">
+            <h2 id="experience-heading">Experience</h2>
+            <button
+              class="close-btn"
+              type="button"
+              aria-label="Close Experience"
+            >
+              ×
+            </button>
+          </div>
+        </div>
+
+        <div
+          id="panel-education"
+          class="panel portfolio-window education-panel draggable"
+          role="region"
+          aria-labelledby="education-heading"
+        >
+          <div class="panel-header">
+            <h2 id="education-heading">Education</h2>
+            <button
+              class="close-btn"
+              type="button"
+              aria-label="Close Education"
+            >
+              ×
+            </button>
+          </div>
+        </div>
+
+        <div class="minimap-panel" aria-label="Minimap">
+          <div class="panel-header">
+            <button
+              id="world-open"
+              type="button"
+              aria-label="Open the world map"
+            >
+              World map
+            </button>
+            <button
+              class="minimap-collapse-btn"
+              type="button"
+              aria-label="Collapse minimap"
+            >
+              −
+            </button>
+          </div>
+          <canvas id="minimap-canvas" width="216" height="120"></canvas>
+        </div>
+
+        <div
+          id="panel-quest"
+          class="panel draggable"
+          style="right: 14px; width: 240px"
+        >
+          <div class="panel-header">
+            <span>Quest log</span
+            ><span id="quest-total" aria-live="polite">0/5</span>
+            <button
+              class="quest-collapse-btn"
+              type="button"
+              aria-label="Collapse quest log"
+            >
+              -
+            </button>
+          </div>
+          <div class="quest-box">
+            <div class="quest-entry" id="quest-lunch">
+              <strong>Lunch with Lena</strong>
+              <span>Meet Lena outside TU Delft Architecture (Education).</span>
+              <div class="quest-meter">
+                <progress
+                  max="3"
+                  value="0"
+                  aria-label="Lunch with Lena progress"
+                ></progress
+                ><span class="quest-count" aria-live="polite">0/3</span>
+              </div>
+            </div>
+            <div class="quest-entry" id="quest-work">
+              <strong>Off to work</strong>
+              <span>Say hi to Omar at the Bait Shop by the harbor.</span>
+              <div class="quest-meter">
+                <progress
+                  max="5"
+                  value="0"
+                  aria-label="Off to work progress"
+                ></progress
+                ><span class="quest-count" aria-live="polite">0/5</span>
+              </div>
+            </div>
+            <div class="quest-entry" id="quest-projects">
+              <strong>Projects with Cedric</strong>
+              <span>Ask Cedric about Projects, just east of Den Haag HS.</span>
+              <div class="quest-meter">
+                <progress
+                  max="3"
+                  value="0"
+                  aria-label="Projects with Cedric progress"
+                ></progress
+                ><span class="quest-count" aria-live="polite">0/3</span>
+              </div>
+            </div>
+            <div class="quest-entry" id="quest-skills">
+              <strong>Skills with Xiaopan</strong>
+              <span>Ask Xiaopan about Skills, just west of the pier.</span>
+              <div class="quest-meter">
+                <progress
+                  max="2"
+                  value="0"
+                  aria-label="Skills with Xiaopan progress"
+                ></progress
+                ><span class="quest-count" aria-live="polite">0/2</span>
+              </div>
+            </div>
+            <div class="quest-entry" id="quest-about">
+              <strong>Who is Eda Akaltun?</strong>
+              <span
+                >Find About, in the red-brick houses by the Keukenhof
+                ponds.</span
+              >
+              <div class="quest-meter">
+                <progress
+                  max="2"
+                  value="0"
+                  aria-label="Who is Eda Akaltun? progress"
+                ></progress
+                ><span class="quest-count" aria-live="polite">0/2</span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div
+          id="panel-stats"
+          class="panel portfolio-window draggable"
+          role="region"
+          aria-labelledby="contact-heading"
+        >
+          <div class="panel-header">
+            <h2 id="contact-heading">Contact</h2>
+            <button class="close-btn" type="button" aria-label="Close Contact">
+              ×
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel-toggles">
+        <button
+          class="panel-toggle-btn"
+          data-target="panel-summary"
+          aria-label="Professional summary"
+        >
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 16 16"
+            width="24"
+            height="24"
+            shape-rendering="crispEdges"
+          >
+            <path fill="#f6e6bd" d="M3 1h8v2h2v12H3z" />
+            <path fill="#25344a" d="M5 5h6v1H5zM5 8h6v1H5zM5 11h4v1H5z" />
+          </svg>
+        </button>
+        <button
+          class="panel-toggle-btn"
+          data-target="panel-about"
+          aria-label="About Me"
+        >
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 16 16"
+            width="24"
+            height="24"
+            shape-rendering="crispEdges"
+          >
+            <path
+              fill="#a5dbdb"
+              d="M6 1h4v1h1v5h-1v1H6V7H5V2h1zM4 9h8v1h2v2h1v3H1v-3h1v-2h2z"
+            />
+            <path fill="#25344a" d="M6 9h4v1H9v1H7v-1H6z" />
+          </svg>
+        </button>
+        <button
+          class="panel-toggle-btn"
+          data-target="panel-projects"
+          aria-label="Projects"
+        >
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 16 16"
+            width="24"
+            height="24"
+            shape-rendering="crispEdges"
+          >
+            <path fill="#ffcf73" d="M1 3h6v2h8v9H1z" />
+            <path fill="#25344a" d="M1 6h14v1H1zM2 7h1v2H2z" />
+          </svg>
+        </button>
+        <button
+          class="panel-toggle-btn"
+          data-target="panel-skills"
+          aria-label="Skills"
+        >
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 16 16"
+            width="24"
+            height="24"
+            shape-rendering="crispEdges"
+          >
+            <path
+              fill="#a6d9f5"
+              d="M7 1h2v3h2v2h3v3h-3v2H9v4H7v-4H5V9H2V6h3V4h2z"
+            />
+            <path fill="#25344a" d="M7 6h2v3H7z" />
+          </svg>
+        </button>
+        <button
+          class="panel-toggle-btn"
+          data-target="panel-experience"
+          aria-label="Experience"
+        >
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 16 16"
+            width="24"
+            height="24"
+            shape-rendering="crispEdges"
+          >
+            <path fill="#eda684" d="M5 2h6v3h4v9H1V5h4z" />
+            <path
+              fill="#25344a"
+              d="M6 3h4v2H6zM1 8h5v1H1zM10 8h5v1h-5zM7 8h2v2H7z"
+            />
+          </svg>
+        </button>
+        <button
+          class="panel-toggle-btn"
+          data-target="panel-education"
+          aria-label="Education"
+        >
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 16 16"
+            width="24"
+            height="24"
+            shape-rendering="crispEdges"
+          >
+            <path
+              fill="#bdb1f4"
+              d="M1 5h3V4h2V3h4v1h2v1h3v2h-2v1h-2v1H9v1H7V9H5V8H3V7H1zM4 10h2v1h4v-1h2v3h-2v1H6v-1H4zM14 8h1v5h-1z"
+            />
+          </svg>
+        </button>
+        <button
+          class="panel-toggle-btn"
+          data-target="panel-stats"
+          aria-label="Contact"
+        >
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 16 16"
+            width="24"
+            height="24"
+            shape-rendering="crispEdges"
+          >
+            <path fill="#f7dfad" d="M1 3h14v10H1z" />
+            <path
+              fill="#25344a"
+              d="M1 4h2v1h2v2H3V6H1zM5 7h2v1h2V7h2v2H9v1H7V9H5zM11 5h2V4h2v2h-2v1h-2z"
+            />
+          </svg>
+        </button>
+      </div>
+
+      <div class="game-controls" aria-label="Movement controls">
+        <div class="action-buttons">
+          <button
+            class="action-btn action-a"
+            type="button"
+            aria-label="Interact"
+          >
+            A
+          </button>
+          <button
+            class="action-btn action-b"
+            type="button"
+            aria-label="Close panel or leave building"
+          >
+            B
+          </button>
+        </div>
+        <div class="walk-pad">
+          <button
+            class="walk-btn walk-up"
+            type="button"
+            data-direction="up"
+            aria-label="Walk up"
+          >
+            <svg
+              class="walk-arrow"
+              aria-hidden="true"
+              viewBox="0 0 12 12"
+              width="12"
+              height="12"
+            >
+              <path fill="currentColor" d="M6 1L11 11H1z" />
+            </svg>
+          </button>
+          <button
+            class="walk-btn walk-left"
+            type="button"
+            data-direction="left"
+            aria-label="Walk left"
+          >
+            <svg
+              class="walk-arrow"
+              aria-hidden="true"
+              viewBox="0 0 12 12"
+              width="12"
+              height="12"
+            >
+              <path fill="currentColor" d="M1 6L11 1V11z" />
+            </svg>
+          </button>
+          <span class="walk-center" aria-hidden="true"></span>
+          <button
+            class="walk-btn walk-right"
+            type="button"
+            data-direction="right"
+            aria-label="Walk right"
+          >
+            <svg
+              class="walk-arrow"
+              aria-hidden="true"
+              viewBox="0 0 12 12"
+              width="12"
+              height="12"
+            >
+              <path fill="currentColor" d="M11 6L1 1V11z" />
+            </svg>
+          </button>
+          <button
+            class="walk-btn walk-down"
+            type="button"
+            data-direction="down"
+            aria-label="Walk down"
+          >
+            <svg
+              class="walk-arrow"
+              aria-hidden="true"
+              viewBox="0 0 12 12"
+              width="12"
+              height="12"
+            >
+              <path fill="currentColor" d="M6 11L1 1H11z" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <dialog id="world-map" aria-labelledby="world-title">
+        <div class="town-dialog-bar">
+          <h2 id="world-title">World map</h2>
+          <button class="town-link" id="world-close" type="button">
+            Back to town
+          </button>
+        </div>
+        <div class="world-layout">
+          <div class="world-stage">
+            <canvas
+              id="world-canvas"
+              aria-label="Overview of the town"
+            ></canvas>
+            <div id="world-hotspots"></div>
+          </div>
+          <div id="world-list" aria-label="Fast travel">
+            <section aria-labelledby="world-buildings-title">
+              <h3 id="world-buildings-title">Portfolio buildings</h3>
+              <div id="world-buildings" class="world-destinations"></div>
+            </section>
+            <section aria-labelledby="world-landmarks-title">
+              <h3 id="world-landmarks-title">Landmarks</h3>
+              <div id="world-landmarks" class="world-destinations"></div>
+            </section>
+          </div>
+        </div>
+      </dialog>
+      <dialog id="filter-settings" aria-labelledby="filter-title">
+        <form method="dialog">
+          <div class="town-dialog-bar">
+            <strong id="filter-title">Settings</strong
+            ><button class="town-link" type="submit">Done</button>
+          </div>
+          <label class="cap-row"
+            >FPS cap
+            <select id="fps-cap">
+              <option value="30">30 FPS</option>
+              <option value="60" selected>60 FPS</option>
+              <option value="90">90 FPS</option>
+              <option value="120">120 FPS</option>
+              <option value="144">144 FPS</option>
+              <option value="0">Unlimited</option>
+            </select>
+          </label>
+          <button class="town-link" id="fullscreen" type="button" hidden>
+            Fullscreen
+          </button>
+          <h3>Filter settings</h3>
+          <label class="filter-switch"
+            ><input id="filter-enabled" type="checkbox" /> Enable filter</label
+          >
+          <label class="filter-row"
+            ><span>Brightness</span
+            ><input
+              id="filter-brightness"
+              name="brightness"
+              type="range"
+              min="45"
+              max="155"
+              value="100"
+            /><output for="filter-brightness">100%</output></label
+          >
+          <label class="filter-row"
+            ><span>Contrast</span
+            ><input
+              id="filter-contrast"
+              name="contrast"
+              type="range"
+              min="50"
+              max="150"
+              value="100"
+            /><output for="filter-contrast">100%</output></label
+          >
+          <label class="filter-row"
+            ><span>Saturation</span
+            ><input
+              id="filter-saturation"
+              name="saturation"
+              type="range"
+              min="0"
+              max="180"
+              value="100"
+            /><output for="filter-saturation">100%</output></label
+          >
+          <label class="filter-row"
+            ><span>Warmth</span
+            ><input
+              id="filter-warmth"
+              name="warmth"
+              type="range"
+              min="0"
+              max="65"
+              value="0"
+            /><output for="filter-warmth">0%</output></label
+          >
+          <label class="filter-row"
+            ><span>Hue</span
+            ><input
+              id="filter-hue"
+              name="hue"
+              type="range"
+              min="-180"
+              max="180"
+              value="0"
+            /><output for="filter-hue">0°</output></label
+          >
+          <button id="filter-reset" class="town-link" type="button">
+            Reset filter
+          </button>
+          <h3>Adventure</h3>
+          <button id="restart-game" class="town-link" type="button">
+            Reset game and play again
+          </button>
+        </form>
+      </dialog>
+      <dialog id="town-exhibit" aria-labelledby="exhibit-title">
+        <div class="town-dialog-bar">
+          <h2 id="exhibit-title"></h2>
+          <button id="exhibit-close" type="button" class="town-link" autofocus>
+            Back to room
+          </button>
+        </div>
+        <div id="exhibit-results" class="exhibit-content"></div>
+      </dialog>
+      <dialog id="town-talk" aria-labelledby="guide-name">
+        <div class="town-dialog-bar">
+          <strong id="guide-name"></strong
+          ><button id="guide-close" type="button" class="town-link">
+            Close
+          </button>
+        </div>
+        <p id="guide-message"></p>
+        <button id="explore-reply" class="town-link" type="button" hidden>
+          Where should I go next?
+        </button>
+        <button id="fishing-reply" class="town-link" type="button" hidden>
+          Fishing after work?
+        </button>
+      </dialog>
+      <dialog id="town-intro" aria-labelledby="story-title" data-stage="choose">
+        <section id="traveler-choice">
+          <h1>Choose your character</h1>
+          <div id="travelers" role="group" aria-label="Characters"></div>
+          <p id="choice-note">Your choice is permanent for this adventure.</p>
+        </section>
+        <div id="passport-cover" hidden>
+          <span>Europese Unie</span>
+          <strong>Koninkrijk der Nederlanden</strong>
+          <svg
+            viewBox="0 0 24 26"
+            width="60"
+            height="65"
+            fill="currentColor"
+            shape-rendering="crispEdges"
+            aria-hidden="true"
+          >
+            <path
+              d="M11 0h2v2h2v2h-2v2h-2V4H9V2h2zM3 4h2v2h2v2h3V6h4v2h3V6h2V4h2v6H3z"
+            />
+            <path
+              fill-rule="evenodd"
+              d="M3 12h18v8h-2v2h-3v2h-3v2h-2v-2H8v-2H5v-2H3zM5 14v5h2v2h3v1h4v-1h3v-2h2v-5z"
+            />
+          </svg>
+          <span>Paspoort</span>
+        </div>
+        <article id="passport" hidden>
+          <header>Paspoort <span>NLD</span></header>
+          <div class="passport-photo"><span class="story-portrait"></span></div>
+          <div>
+            <small>Name</small><strong>Eda Akaltun</strong>
+            <small>Occupation</small>Construction cost engineer
+          </div>
+        </article>
+        <article id="arrival-phone" hidden>
+          <header>Messages <span>Now</span></header>
+          <strong>Lena</strong>
+          <p>
+            Hey Eda! How was your flight? I work at TU Delft Architecture now,
+            so come and have lunch with me here! I’m outside, just to the right
+            of the main entrance. See you soon!
+          </p>
+        </article>
+        <div id="story-box">
+          <strong id="story-title">Choose a traveler</strong>
+          <p id="story-copy" aria-live="polite"></p>
+          <button id="story-next" class="town-link" type="button" disabled>
+            Confirm
+          </button>
+        </div>
+      </dialog>
     </div>
-    <article id="passport" hidden>
-      <header>Paspoort <span>NLD</span></header>
-      <div class="passport-photo"><span class="story-portrait"></span></div>
-      <div><small>Name</small><strong>Eda Akaltun</strong>
-        <small>Occupation</small>Construction cost engineer</div>
-    </article>
-    <article id="arrival-phone" hidden>
-      <header>Messages <span>Now</span></header>
-      <strong>Lena</strong>
-      <p>Hey Eda! How was your flight? I work at TU Delft Architecture now, so come and have lunch with me here! I’m outside, just to the right of the main entrance. See you soon!</p>
-    </article>
-    <div id="story-box">
-      <strong id="story-title">Choose a traveler</strong>
-      <p id="story-copy" aria-live="polite"></p>
-      <button id="story-next" class="town-link" type="button" disabled>Confirm</button>
-    </div>
-  </dialog>
-  </div>
-  <script>
-    (() => {
-      const loading = document.getElementById("town-loading");
-      const message = document.getElementById("loading-message");
-      const progress = document.getElementById("loading-progress");
-      const retry = document.getElementById("loading-retry");
-      window.showTownLoadError = (missingFiles = false) => {
-        if (loading.hidden || !retry.hidden) return;
-        message.textContent = missingFiles && location.protocol === "file:"
-          ? "Some game files couldn’t load. If you downloaded the ZIP, extract the entire archive and open index.html in the extracted folder."
-          : "The town couldn’t load. Reload to try again.";
-        progress.hidden = true;
-        retry.hidden = false;
-      };
-      retry.addEventListener("click", () => location.reload());
-      window.addEventListener("error", event => {
-        if (event.target instanceof HTMLScriptElement) window.showTownLoadError(true);
-        else if (event.target === window) window.showTownLoadError();
-      }, true);
-    })();
-  </script>
-</body>
+    <script>
+      (() => {
+        const loading = document.getElementById("town-loading");
+        const message = document.getElementById("loading-message");
+        const progress = document.getElementById("loading-progress");
+        const retry = document.getElementById("loading-retry");
+        window.showTownLoadError = (missingFiles = false) => {
+          if (loading.hidden || !retry.hidden) return;
+          message.textContent =
+            missingFiles && location.protocol === "file:"
+              ? "Some game files couldn’t load. If you downloaded the ZIP, extract the entire archive and open index.html in the extracted folder."
+              : "The town couldn’t load. Reload to try again.";
+          progress.hidden = true;
+          retry.hidden = false;
+        };
+        retry.addEventListener("click", () => location.reload());
+        window.addEventListener(
+          "error",
+          (event) => {
+            if (event.target instanceof HTMLScriptElement)
+              window.showTownLoadError(true);
+            else if (event.target === window) window.showTownLoadError();
+          },
+          true,
+        );
+      })();
+    </script>
+  </body>
 </html>

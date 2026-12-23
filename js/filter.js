@@ -3,10 +3,16 @@
   const opener = document.querySelector("#filter-open");
   const toggle = document.querySelector("#filter-enabled");
   const controls = [...dialog.querySelectorAll("input[type=range]")];
-  const defaults = Object.fromEntries(controls.map(input => [input.name, Number(input.defaultValue)]));
+  const defaults = Object.fromEntries(
+    controls.map((input) => [input.name, Number(input.defaultValue)]),
+  );
   const storageKey = "portfolioTownCustomFilter";
   let saved;
-  try { saved = JSON.parse(localStorage.getItem(storageKey)); } catch { saved = null; }
+  try {
+    saved = JSON.parse(localStorage.getItem(storageKey));
+  } catch {
+    saved = null;
+  }
 
   toggle.checked = saved?.enabled === true;
   for (const input of controls) {
@@ -17,20 +23,29 @@
   }
 
   function apply(save = true) {
-    const values = Object.fromEntries(controls.map(input => [input.name, Number(input.value)]));
+    const values = Object.fromEntries(
+      controls.map((input) => [input.name, Number(input.value)]),
+    );
     for (const input of controls) {
-      dialog.querySelector('output[for="' + input.id + '"]').textContent =
+      dialog.querySelector(`output[for="${input.id}"]`).textContent =
         input.value + (input.name === "hue" ? "°" : "%");
     }
     const style = toggle.checked
-      ? "brightness(" + values.brightness + "%) contrast(" + values.contrast + "%) saturate(" +
-        values.saturation + "%) sepia(" + values.warmth + "%) hue-rotate(" + values.hue + "deg)"
+      ? `brightness(${values.brightness}%) contrast(${values.contrast}%) saturate(${
+          values.saturation
+        }%) sepia(${values.warmth}%) hue-rotate(${values.hue}deg)`
       : "none";
     document.documentElement.style.setProperty("--town-art-filter", style);
     opener.classList.toggle("filter-active", toggle.checked);
     if (save) {
-      try { localStorage.setItem(storageKey, JSON.stringify({ enabled: toggle.checked, values })); }
-      catch { /* The preview still works without storage. */ }
+      try {
+        localStorage.setItem(
+          storageKey,
+          JSON.stringify({ enabled: toggle.checked, values }),
+        );
+      } catch {
+        /* The preview still works without storage. */
+      }
     }
   }
 
@@ -39,8 +54,10 @@
     else dialog.show();
     opener.setAttribute("aria-expanded", String(dialog.open));
   });
-  dialog.addEventListener("close", () => opener.setAttribute("aria-expanded", "false"));
-  dialog.addEventListener("input", event => {
+  dialog.addEventListener("close", () =>
+    opener.setAttribute("aria-expanded", "false"),
+  );
+  dialog.addEventListener("input", (event) => {
     if (event.target !== toggle && event.target.type !== "range") return;
     if (event.target.type === "range") toggle.checked = true;
     apply();
