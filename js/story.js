@@ -133,28 +133,28 @@ const portfolioStory = (() => {
           x: 183,
           y: 130,
           message:
-            "Hey, you. Shouldn’t you be working? IGG’s just west of Projects. Look for Experience on your map. I’m only picking out one more lure, and then I’m off to our fishing spot.",
+            "Hey, there you are! Good to see you. How was lunch? IGG is just west of Projects, marked Experience on your map. Have a good day at work!",
           chat: {
             question: "Fishing after work?",
             answer:
-              "Already packed your favorite snacks and your rod. Same spot as always, on the quay just south of here. I’ll be waiting for you after your shift at IGG.",
+              "Yes, great idea! I already packed your rod and your favorite snacks. Same spot as always, on the quay just south of here. Take your time at IGG, I’ll be there.",
           },
         },
         {
           ...fishingSpot,
           after: ["Omar"],
           message:
-            "Finished already? No? Then off to IGG with you. The fish and I aren’t going anywhere. I can’t promise the same for the snacks.",
+            "Hey, back so soon? No rush, the fish aren’t going anywhere. Finish up at IGG first. I’ll save you a spot and guard your snacks from the seagulls.",
         },
         {
           ...fishingSpot,
           after: ["Omar", "IGG", "work", "internship", "volunteering"],
           message:
-            "There you are! How was your shift? Your rod’s already in the water, and I saved you the snacks. Most of them.",
+            "Hey, you made it! How was work? Your rod is ready, and I saved you the good snacks. Okay, I had one.",
           chat: {
             question: "Any bites yet?",
             answer:
-              "Two hooks, one boot and a very rude seagull. Best afternoon of the week. Stay as long as you like.",
+              "One boot and a very rude seagull. Still the best afternoon of the week! Stay as long as you like, there’s plenty of quay.",
           },
         },
       ],
@@ -448,11 +448,11 @@ const portfolioStory = (() => {
     },
     Omar: {
       own: ["IGG"],
-      tip: "To work! IGG is the round white office, marked Experience on your map. And after that, Projects is right next to it.",
+      tip: "To work! IGG is the round white office, marked Experience on your map. Projects is right next to it, so you can go there after. You’ve got this!",
       projects:
-        "Projects is just east of IGG, in the stacked green houses. Go see your own work for once.",
+        "Go to Projects, just east of IGG, in the stacked green houses. It’s full of things you made, and they’re really good!",
       skills:
-        "Skills. The yellow Cube Houses, right next to Projects. You can’t miss them.",
+        "Try Skills, in the yellow Cube Houses right next to Projects. You can do so much, they needed a whole building for it!",
     },
     Cedric: {
       own: ["structural", "bucky"],

@@ -998,7 +998,7 @@
     showOnPhone(
       "Messages",
       "Omar",
-      "Hey, enjoy lunch with Lena! I stopped by the Bait Shop for a few hooks. Come say hi before work? I’m right outside.",
+      "Hey, enjoy lunch with Lena! I’m picking out a few hooks at the Bait Shop. Come say hi before work, I’m right outside!",
     );
   }
 
