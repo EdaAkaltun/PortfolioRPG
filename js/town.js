@@ -440,6 +440,10 @@
   function showScene(index, returning = false) {
     sceneIndex = index;
     savePreference(arrivalKey, JSON.stringify({ traveler, index }));
+    get("traveler-choice").hidden = true;
+    get("passport-cover").hidden = index !== 3;
+    get("passport").hidden = index !== 4;
+    get("arrival-phone").hidden = index !== 6;
     if (index === lines.length) {
       get("town-game").classList.remove("arriving");
       startGuide.hidden =
@@ -457,10 +461,6 @@
       }
       return;
     }
-    get("traveler-choice").hidden = true;
-    get("passport-cover").hidden = index !== 3;
-    get("passport").hidden = index !== 4;
-    get("arrival-phone").hidden = index !== 6;
     intro.dataset.stage = [3, 4, 6].includes(index) ? "item" : "arrival";
     const [title, copy, action] = lines[index];
     get("story-title").textContent = title;
