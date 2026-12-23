@@ -290,18 +290,46 @@
     resetKeys();
     talk.showModal();
   }
+  // Eda's phone sits in the corner. It never closes: without its message open, it is a small icon (see hud.css).
+  const phoneIcon = get("phone-icon");
   let thoughtTimeout;
-  function say(line) {
+  let phoneMinimized = false;
+  function openPhone(duration) {
     clearTimeout(thoughtTimeout);
-    get("thought-line").textContent = line;
     thought.hidden = false;
     thoughtTimeout = setTimeout(() => {
       thought.hidden = true;
-    }, 6500);
+    }, duration);
+  }
+  function keepOnPhone(app, name, message) {
+    get("thought-app").textContent = app;
+    get("thought-name").textContent = name;
+    get("thought-line").textContent = message;
+    phoneIcon.hidden = false;
+  }
+  function markUnread(unread) {
+    phoneIcon.classList.toggle("unread", unread);
+    phoneIcon.setAttribute(
+      "aria-label",
+      unread ? "Open phone, new message" : "Open phone",
+    );
+  }
+  // After the player minimizes the phone, new messages wait behind a dot on the icon.
+  function say(line) {
+    keepOnPhone("Notes", "Eda", line);
+    if (phoneMinimized) markUnread(true);
+    else openPhone(6500);
   }
   get("thought-close").addEventListener("click", () => {
+    phoneMinimized = true;
     clearTimeout(thoughtTimeout);
     thought.hidden = true;
+    canvas.focus({ preventScroll: true });
+  });
+  phoneIcon.addEventListener("click", () => {
+    phoneMinimized = false;
+    markUnread(false);
+    openPhone(20000);
     canvas.focus({ preventScroll: true });
   });
 
@@ -917,9 +945,20 @@
     get("guide-name").textContent = name;
     get("guide-message").textContent = message;
     talk.classList.add("pixel-phone");
-    talk.addEventListener("close", () => talk.classList.remove("pixel-phone"), {
-      once: true,
-    });
+    const close = get("guide-close");
+    close.textContent = "−";
+    close.setAttribute("aria-label", "Minimize phone");
+    keepOnPhone(app, name, message);
+    markUnread(false);
+    talk.addEventListener(
+      "close",
+      () => {
+        talk.classList.remove("pixel-phone");
+        close.textContent = "Close";
+        close.removeAttribute("aria-label");
+      },
+      { once: true },
+    );
     resetKeys();
     talk.showModal();
   }
@@ -1437,7 +1476,7 @@
     }
     const center = Math.round(x + (hero.x + 8) * scale);
     const feet = Math.round(y + (hero.y + 15) * scale);
-    const spriteScale = 1.3 * scale;
+    const spriteScale = personScale * scale;
     context.fillStyle = "#242b314d";
     context.beginPath();
     context.ellipse(
@@ -1511,7 +1550,7 @@
     return Math.max(viewport - after - scene, Math.min(before, desiredOffset));
   }
 
-  // Redraw the furniture that stands closer to the viewer than the player does.
+  // Redraw the furniture that stands closer to the viewer than this person does.
   const roomPieces = Object.fromEntries(
     Object.entries(rooms).map(([id, { front }]) => [
       id,
@@ -1520,16 +1559,16 @@
         : [],
     ]),
   );
-  function paintFurniture(offsetX, offsetY, scale) {
+  function paintFurniture(someone, offsetX, offsetY, scale) {
     const picture = roomFronts.get(room.id);
     if (!picture) return;
     for (const [x, y, wide, tall, base] of roomPieces[room.id]) {
       const near =
-        x * size < hero.x + 40 &&
-        (x + wide) * size > hero.x - 24 &&
-        y * size < hero.y + size &&
-        (y + tall) * size > hero.y - 32;
-      if (!near || base * size <= hero.y) continue;
+        x * size < someone.x + 40 &&
+        (x + wide) * size > someone.x - 24 &&
+        y * size < someone.y + size &&
+        (y + tall) * size > someone.y - 32;
+      if (!near || base * size <= someone.y) continue;
       context.drawImage(
         picture,
         x * size,
@@ -1602,7 +1641,7 @@
     return camera;
   }
 
-  // The moving parts of the city (sea, cars, people, trains) and the objects the player can stand behind.
+  // The moving parts of the city (sea, trains, flags), the people and cars, and the objects they can stand behind.
   // scripts/export-city.cjs makes this data from the Tiled map.
   const layerCanvas = () => {
     const element = document.createElement("canvas");
@@ -1610,9 +1649,9 @@
   };
   const [motionCanvas, motionPaint] = layerCanvas();
   const [coverCanvas, coverPaint] = layerCanvas();
-  const coverReach = { left: 1, right: 2, up: 3, down: 1 };
-  coverCanvas.width = (coverReach.left + coverReach.right + 1) * size;
-  coverCanvas.height = (coverReach.up + coverReach.down + 1) * size;
+  // Large enough for a bus.
+  coverCanvas.width = 10 * size;
+  coverCanvas.height = 10 * size;
   const motionInterval = 60;
   let motion;
 
@@ -1626,16 +1665,21 @@
     script.src = `${scenePath}motion.js`;
     document.head.append(script);
     const picture = scenePath + street.motionImage;
-    const [tiles] = await Promise.all([
+    const [tiles, peoplePicture, carPicture] = await Promise.all([
       street.webMotionImage
         ? loadImage(scenePath + street.webMotionImage).catch(() =>
             loadImage(picture),
           )
         : loadImage(picture),
+      loadImage(`${scenePath}street-people.png`),
+      loadImage(`${scenePath}street-cars.png`),
       scriptLoaded,
     ]);
     motion = {
       tiles,
+      peoplePicture,
+      carPicture,
+      streetLife: portfolioStreetLife(portfolioMotion),
       ...readPortfolioMotion(portfolioMotion, street.width * street.height),
     };
   }
@@ -1727,27 +1771,27 @@
     );
   }
 
-  // Redraw the treetops, lamps and other objects that stand in front of the player.
-  function paintCover(time, offsetX, offsetY, scale) {
-    const left = Math.floor(hero.x / size) - coverReach.left;
-    const top = Math.floor(hero.y / size) - coverReach.up;
+  // Redraw the treetops, lamps, railings and other objects that stand in front of this person, statue or car.
+  function paintCover(someone, time, offsetX, offsetY, scale) {
+    const middle = someone.x + size / 2;
+    const foot = someone.y + size;
+    const left = Math.max(0, Math.floor((middle - someone.reach) / size));
+    const right = Math.min(
+      street.width - 1,
+      Math.floor((middle + someone.reach) / size),
+    );
+    const top = Math.max(0, Math.floor((foot - someone.tall) / size));
+    const bottom = Math.min(street.height - 1, Math.floor(foot / size));
     let covered = false;
-    coverPaint.clearRect(0, 0, coverCanvas.width, coverCanvas.height);
-    for (
-      let y = Math.max(0, top);
-      y <= top + coverReach.up + coverReach.down;
-      y++
-    ) {
-      for (
-        let x = Math.max(0, left);
-        x <=
-        Math.min(street.width - 1, left + coverReach.left + coverReach.right);
-        x++
-      ) {
+    for (let y = top; y <= bottom; y++) {
+      for (let x = left; x <= right; x++) {
         const front = motion.depth.get(y * street.width + x);
         if (!front) continue;
         for (let i = 0; i < front.length; i += 2) {
-          if (front[i + 1] * size <= hero.y) continue;
+          if (front[i + 1] * size <= someone.y) continue;
+          if (!covered)
+            coverPaint.clearRect(0, 0, coverCanvas.width, coverCanvas.height);
+          covered = true;
           paintTile(
             coverPaint,
             front[i],
@@ -1755,7 +1799,6 @@
             (x - left) * size,
             (y - top) * size,
           );
-          covered = true;
         }
       }
     }
@@ -1769,6 +1812,10 @@
       );
   }
 
+  // Everyone is as tall as the player.
+  const personScale = 1.3;
+  const personSize = { reach: 13, tall: 44 };
+
   function start(lower, player, grassTile, people) {
     let stationArt;
     loadImage(`${characterPath}station.png`)
@@ -1779,7 +1826,9 @@
     const statuePin = document.createElement("span");
     statuePin.className = "town-pin guide-pin";
     get("town-pins").append(statuePin);
-    function drawStatues(offsetX, offsetY, scale) {
+    // Each of these adds what it draws to the scene, with the left top corner of the tile it stands on, how far it
+    // reaches to the sides and how tall it is. paintScene then draws everything from the back to the front.
+    function addStatues(scene, { offsetX, offsetY, scale }) {
       statuePin.hidden = true;
       if (room || !stationArt) return;
       const near = nearbyStatue();
@@ -1787,22 +1836,41 @@
         const x = Math.round(offsetX + (item.x * size + 8) * scale);
         const y = Math.round(offsetY + (item.y + 1) * size * scale);
         if (x < -30 * scale || x > canvas.width + 30 * scale) return;
-        context.save();
-        context.translate(x, y);
-        context.scale(scale, scale);
-        context.fillStyle = "#48435a";
-        const base = [13, 11, 19, 11][index];
-        context.fillRect(-base, -5, base * 2, 5);
-        context.fillRect(2 - base, -10, base * 2 - 4, 6);
-        context.fillStyle = "#8c8899";
-        context.fillRect(3 - base, -8, base * 2 - 6, 5);
-        context.fillStyle = "#c4c0ca";
-        context.fillRect(1 - base, -11, base * 2 - 2, 3);
-        context.fillRect(1 - base, -3, base * 2 - 2, 1);
-        context.fillStyle = "#ecc278";
-        context.fillRect(-5, -7, 10, 3);
-        context.drawImage(stationArt, index * 48, 0, 48, 56, -24, -66, 48, 56);
-        context.restore();
+        const draw = () => {
+          context.save();
+          context.translate(x, y);
+          context.scale(scale, scale);
+          context.fillStyle = "#48435a";
+          const base = [13, 11, 19, 11][index];
+          context.fillRect(-base, -5, base * 2, 5);
+          context.fillRect(2 - base, -10, base * 2 - 4, 6);
+          context.fillStyle = "#8c8899";
+          context.fillRect(3 - base, -8, base * 2 - 6, 5);
+          context.fillStyle = "#c4c0ca";
+          context.fillRect(1 - base, -11, base * 2 - 2, 3);
+          context.fillRect(1 - base, -3, base * 2 - 2, 1);
+          context.fillStyle = "#ecc278";
+          context.fillRect(-5, -7, 10, 3);
+          context.drawImage(
+            stationArt,
+            index * 48,
+            0,
+            48,
+            56,
+            -24,
+            -66,
+            48,
+            56,
+          );
+          context.restore();
+        };
+        scene.push({
+          x: item.x * size,
+          y: item.y * size,
+          reach: 24,
+          tall: 66,
+          draw,
+        });
         if (near === item) {
           statuePin.hidden = false;
           const label = `${item.name} · E / A`;
@@ -1866,7 +1934,7 @@
         ? Math.min(bottom, aboveHead)
         : bottom;
     }
-    function drawPeople(view, time) {
+    function addGuides(scene, view, time) {
       const { offsetX, offsetY, scale, width, height } = view;
       for (const pin of guidePins) pin.hidden = true;
       if (room) return;
@@ -1877,38 +1945,48 @@
         const place = walking || spot;
         const x = offsetX + (place.x * size + 8) * scale;
         const foot = offsetY + (place.y * size + 15) * scale;
-        const unit = scale * 1.3;
+        const unit = scale * personScale;
         const left = Math.round(x - 8 * unit);
         const top = Math.round(foot - 31 * unit);
-        if (spot.picture && !walking) {
-          // A picture has six frames of 72 by 60, with the person at 20, 8.
-          context.drawImage(
-            people.get(spot.picture),
-            (Math.floor(time / 180) % 6) * 72,
-            0,
-            72,
-            60,
-            left - 20 * unit,
-            top - 8 * unit,
-            72 * unit,
-            60 * unit,
-          );
-        } else {
-          const stride = walking
-            ? walking.column * 6 + (Math.floor(time / 100) % 6)
-            : 3;
-          context.drawImage(
-            people.get(guide.sprite),
-            stride * 16,
-            walking ? 64 : 0,
-            16,
-            32,
-            left,
-            top,
-            16 * unit,
-            32 * unit,
-          );
-        }
+        const fishing = spot.picture && !walking;
+        const draw = () => {
+          if (fishing) {
+            // A picture has six frames of 72 by 60, with the person at 20, 8.
+            context.drawImage(
+              people.get(spot.picture),
+              (Math.floor(time / 180) % 6) * 72,
+              0,
+              72,
+              60,
+              left - 20 * unit,
+              top - 8 * unit,
+              72 * unit,
+              60 * unit,
+            );
+          } else {
+            const stride = walking
+              ? walking.column * 6 + (Math.floor(time / 100) % 6)
+              : 3;
+            context.drawImage(
+              people.get(guide.sprite),
+              stride * 16,
+              walking ? 64 : 0,
+              16,
+              32,
+              left,
+              top,
+              16 * unit,
+              32 * unit,
+            );
+          }
+        };
+        scene.push({
+          x: place.x * size,
+          y: place.y * size,
+          ...personSize,
+          ...(fishing && { reach: 58 }),
+          draw,
+        });
         guidePins[index].hidden =
           x < 38 || x > width - 38 || foot < 56 || foot > height;
         guidePins[index].style.left = `${x}px`;
@@ -1922,11 +2000,11 @@
       });
     }
     // Eda's family is at home in the About house.
-    function drawFamily(view) {
+    function addFamily(scene, view) {
       const { offsetX, offsetY, scale } = view;
       for (const pin of familyPins) pin.hidden = room?.id !== "about";
       if (room?.id !== "about") return;
-      const unit = scale * 1.3;
+      const unit = scale * personScale;
       const near = nearbyFamily();
       for (const [index, person] of family.entries()) {
         const left = Math.round(
@@ -1935,17 +2013,41 @@
         const top = Math.round(
           offsetY + (person.y * size + 15) * scale - 31 * unit,
         );
-        context.drawImage(
-          people.get(person.sprite),
-          48,
-          0,
-          16,
-          32,
-          left,
-          top,
-          16 * unit,
-          32 * unit,
-        );
+        const draw = () => {
+          context.drawImage(
+            people.get(person.sprite),
+            48,
+            0,
+            16,
+            32,
+            left,
+            top,
+            16 * unit,
+            32 * unit,
+          );
+          if (person.name === "Father") {
+            context.fillStyle = "#fff4e2";
+            context.fillRect(
+              left + 6 * unit,
+              top + 23 * unit,
+              4 * unit,
+              2 * unit,
+            );
+            context.fillStyle = "#953347";
+            context.fillRect(
+              left + 7 * unit,
+              top + 23 * unit,
+              2 * unit,
+              4 * unit,
+            );
+          }
+        };
+        scene.push({
+          x: person.x * size,
+          y: person.y * size,
+          ...personSize,
+          draw,
+        });
         const pin = familyPins[index];
         const x = offsetX + (person.x * size + 8) * scale;
         pin.style.left = `${x}px`;
@@ -1953,22 +2055,66 @@
         const label =
           person === near ? `${person.name} · Talk (E / A)` : person.name;
         if (pin.textContent !== label) pin.textContent = label;
-        if (person.name === "Father") {
-          context.fillStyle = "#fff4e2";
-          context.fillRect(
-            left + 6 * unit,
-            top + 23 * unit,
-            4 * unit,
-            2 * unit,
+      }
+    }
+    function addStreetLife(
+      scene,
+      { offsetX, offsetY, scale, width, height },
+      time,
+    ) {
+      if (room || !motion) return;
+      const inView = ({ x, y }) =>
+        offsetX + (x + 70) * scale > 0 &&
+        offsetX + (x - 60) * scale < width &&
+        offsetY + (y + 70) * scale > 0 &&
+        offsetY + (y - 60) * scale < height;
+      const now = motion.streetLife(time);
+      for (const { x, y, column, row } of now.people.filter(inView)) {
+        const unit = scale * personScale;
+        const draw = () =>
+          context.drawImage(
+            motion.peoplePicture,
+            column * 16,
+            row * 32,
+            16,
+            32,
+            Math.round(offsetX + (x + 8) * scale - 8 * unit),
+            Math.round(offsetY + (y + 15) * scale - 31 * unit),
+            Math.round(16 * unit),
+            Math.round(32 * unit),
           );
-          context.fillStyle = "#953347";
-          context.fillRect(
-            left + 7 * unit,
-            top + 23 * unit,
-            2 * unit,
-            4 * unit,
+        scene.push({ x, y, ...personSize, draw });
+      }
+      const side = motion.carPicture.naturalWidth / 4;
+      for (const { x, y, column, row, bottom } of now.cars.filter(inView)) {
+        const draw = () =>
+          context.drawImage(
+            motion.carPicture,
+            column * side,
+            row * side,
+            side,
+            side,
+            Math.round(offsetX + (x - side / 2) * scale),
+            Math.round(offsetY + (y - side / 2) * scale),
+            Math.round(side * scale),
+            Math.round(side * scale),
           );
-        }
+        scene.push({
+          x: x - size / 2,
+          y: y + bottom - size,
+          reach: side / 2,
+          tall: bottom + side / 2,
+          draw,
+        });
+      }
+    }
+    // Whoever stands lower on the screen is closer to the viewer. Objects in front of someone are drawn over them.
+    function paintScene(scene, { offsetX, offsetY, scale }, roomImage, time) {
+      scene.sort((a, b) => a.y - b.y);
+      for (const someone of scene) {
+        someone.draw();
+        if (roomImage) paintFurniture(someone, offsetX, offsetY, scale);
+        else if (motion) paintCover(someone, time, offsetX, offsetY, scale);
       }
     }
     function placePins(view, roomImage) {
@@ -2143,19 +2289,29 @@
         art.naturalWidth * scale,
         art.naturalHeight * scale,
       );
-      drawStatues(offsetX, offsetY, scale);
-      drawPeople(view, motionTime);
-      drawFamily(view);
-      paintHero(
-        time,
-        offsetX,
-        offsetY,
-        scale,
-        selectedAvatar ?? player,
-        Boolean(hero.remaining || hero.x !== oldX || hero.y !== oldY),
+      const scene = [];
+      addStatues(scene, view);
+      addStreetLife(scene, view, motionTime);
+      addGuides(scene, view, motionTime);
+      addFamily(scene, view);
+      const moving = Boolean(
+        hero.remaining || hero.x !== oldX || hero.y !== oldY,
       );
-      if (roomImage) paintFurniture(offsetX, offsetY, scale);
-      if (motion && !roomImage) paintCover(motionTime, offsetX, offsetY, scale);
+      scene.push({
+        x: hero.x,
+        y: hero.y,
+        ...personSize,
+        draw: () =>
+          paintHero(
+            time,
+            offsetX,
+            offsetY,
+            scale,
+            selectedAvatar ?? player,
+            moving,
+          ),
+      });
+      paintScene(scene, view, roomImage, motionTime);
       placePins(view, roomImage);
       drawMinimap();
       if (!ready) openTown();

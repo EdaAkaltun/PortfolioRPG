@@ -695,7 +695,8 @@ body #panel-quest {
     .minimap-panel,
     #panel-quest,
     #start-guide,
-    #town-thought
+    #town-thought,
+    #phone-icon
   ) {
   visibility: hidden;
 }
@@ -1421,6 +1422,57 @@ body #panel-quest {
   grid-area: 2 / 2;
   margin-bottom: 8px;
 }
+/* The minimized phone. It makes room while the phone or the first tips are open. */
+#phone-icon {
+  position: fixed;
+  z-index: 9996;
+  left: max(14px, env(safe-area-inset-left));
+  bottom: calc(var(--town-bottom) + 14px);
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 68px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+:is(#start-guide, #town-thought):not([hidden]) ~ #phone-icon {
+  display: none;
+}
+.mini-phone {
+  position: relative;
+  width: 28px;
+  height: 48px;
+  background:
+    linear-gradient(#30466a 0 0) 4px 6px / 20px 5px no-repeat,
+    linear-gradient(#fbfdf6 0 0) 7px 15px / 14px 8px no-repeat,
+    linear-gradient(#cfe4ea 0 0) 4px 6px / 20px 30px no-repeat,
+    linear-gradient(#24314a 0 0) 50% 41px / 6px 4px no-repeat,
+    #6f7fa8;
+  box-shadow:
+    inset 2px 2px #a9b8d8,
+    inset -2px -2px #4c5a80,
+    0 -3px #0b1626,
+    0 3px #0b1626,
+    -3px 0 #0b1626,
+    3px 0 #0b1626;
+}
+#phone-icon:is(:hover, :focus-visible) .mini-phone {
+  filter: brightness(1.18);
+}
+#phone-icon.unread .mini-phone::after {
+  content: "";
+  position: absolute;
+  top: -8px;
+  right: -9px;
+  width: 12px;
+  height: 12px;
+  background: #ff8f6b;
+  box-shadow:
+    0 0 0 3px #0b1626,
+    inset 2px 2px #ffc3ab;
+}
 .start-touch {
   display: none;
 }
@@ -1549,6 +1601,10 @@ body #panel-quest {
     width: min(345px, calc(100vw - 32px));
     padding: 8px 34px 8px 24px;
   }
+  #phone-icon {
+    left: max(8px, env(safe-area-inset-left));
+    bottom: calc(var(--town-bottom) + 58px);
+  }
   :is(#start-guide, #town-thought)::before {
     top: 50%;
     left: 9px;
@@ -1575,6 +1631,9 @@ body #panel-quest {
   }
   #town-thought .phone-bubble {
     grid-column: 1;
+    max-height: 24dvh;
+    overflow: auto;
+    pointer-events: auto;
   }
   #thought-close {
     width: 40px;
@@ -1591,7 +1650,8 @@ body #panel-quest {
   #town-status {
     bottom: calc(var(--town-bottom) + 140px);
   }
-  #town-game:has(.panel-toggles.open) :is(#start-guide, #town-thought) {
+  #town-game:has(.panel-toggles.open)
+    :is(#start-guide, #town-thought, #phone-icon) {
     bottom: calc(var(--town-bottom) + 218px);
   }
 }
@@ -1668,7 +1728,8 @@ body #panel-quest {
     --menu-columns: 4;
     --menu-rows: 2;
   }
-  #town-game:has(.panel-toggles.open) :is(#start-guide, #town-thought) {
+  #town-game:has(.panel-toggles.open)
+    :is(#start-guide, #town-thought, #phone-icon) {
     visibility: hidden;
   }
 }
@@ -1682,7 +1743,8 @@ body #panel-quest {
     --menu-columns: 1;
     --menu-rows: 8;
   }
-  #town-game:has(.panel-toggles.open) :is(#start-guide, #town-thought) {
+  #town-game:has(.panel-toggles.open)
+    :is(#start-guide, #town-thought, #phone-icon) {
     visibility: hidden;
   }
 }
@@ -2234,6 +2296,36 @@ body #panel-quest .panel-header,
   color: #7a3b2c;
   font-weight: 700;
 }
+/* With enough room, the phone is upright and as tall as a real one. */
+@media (min-width: 851px) and (min-height: 560px) {
+  .pixel-phone {
+    display: flex;
+    flex-direction: column;
+  }
+  #start-guide,
+  #town-thought {
+    width: 216px;
+    height: min(432px, 54dvh);
+  }
+  #arrival-phone,
+  #town-talk.pixel-phone {
+    width: min(270px, 30dvh);
+    min-width: 236px;
+    height: min(540px, 60dvh);
+  }
+  .pixel-phone .phone-screen {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    align-content: start;
+    /* Wallpaper: pixel hills below the messages */
+    background:
+      linear-gradient(#9cc3bd 0 0) 0 100% / 100% 28px no-repeat,
+      linear-gradient(#acd0cb 0 0) 100% 100% / 72% 44px no-repeat,
+      linear-gradient(#bbdadb 0 0) 0 100% / 58% 60px no-repeat,
+      #cfe4ea;
+  }
+}
 #explore-reply,
 #chat-reply {
   margin: 0 var(--portfolio-gutter) 20px;
@@ -2270,6 +2362,7 @@ body #panel-quest .panel-header,
   }
   #start-guide,
   #town-thought,
+  #phone-icon.unread,
   #town-talk.pixel-phone {
     animation: phone-buzz 0.36s steps(1);
   }

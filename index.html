@@ -21,6 +21,7 @@
     <script defer src="scenes/scenes.js"></script>
     <script defer src="js/story.js"></script>
     <script defer src="js/artwork.js"></script>
+    <script defer src="js/people.js"></script>
     <script defer src="js/flight.js"></script>
     <script defer src="js/town.js"></script>
     <script defer src="js/filter.js"></script>
@@ -188,21 +189,24 @@
       <div id="town-thought" class="pixel-phone" role="status" hidden>
         <div class="phone-screen">
           <div class="phone-status" aria-hidden="true">
-            <i class="phone-signal"></i><span>Notes</span
+            <i class="phone-signal"></i><span id="thought-app">Notes</span
             ><i class="phone-battery"></i>
           </div>
-          <strong>Eda</strong>
+          <strong id="thought-name">Eda</strong>
           <p id="thought-line" class="phone-bubble"></p>
           <button
             id="thought-close"
             class="close-btn"
             type="button"
-            aria-label="Dismiss message"
+            aria-label="Minimize phone"
           >
-            ×
+            −
           </button>
         </div>
       </div>
+      <button id="phone-icon" type="button" aria-label="Open phone" hidden>
+        <span class="mini-phone"></span>
+      </button>
 
       <div class="desktop">
         <div
