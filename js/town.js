@@ -15,6 +15,7 @@
   const { street, stops, rooms, landmarks } = portfolioScenes;
   const characterPath = "characters/";
   const {
+    family,
     quests,
     roomThoughts,
     landmarkThoughts,
@@ -93,6 +94,22 @@
   const startGuide = get("start-guide");
   const avatars = Object.fromEntries(
     [
+      "Noor",
+      "Karim",
+      "Sophie",
+      "Amara",
+      "Lars",
+      "Mei",
+      "Hassan",
+      "Emma",
+      "Kofi",
+      "Samira",
+      "Thomas",
+      "Priya",
+      "Salim",
+      "Mateo",
+      "Rosa",
+      "Yusuf",
       "Amelia",
       "Adam",
       "Alex",
@@ -103,8 +120,8 @@
       "Scout 4",
       "Courier 1",
       "Courier 2",
-      "Skeleton",
-      "Zombie",
+      "Gino",
+      "Isabel",
     ].map((name) => {
       const file = `${name.replace(" ", "")}.png`;
       return [file, [name, characterPath + file]];
@@ -306,23 +323,52 @@
         Math.hypot(hero.x / size - item.x, hero.y / size - item.y) <= 1.5,
     );
   const baitShop = landmarks.find((place) => place.id === "fishing");
-  const shopkeeper = baitShop && { x: baitShop.x, y: baitShop.y - 1 };
-  if (shopkeeper) guideCells.add(key(shopkeeper.x, shopkeeper.y));
   const guideName = ({ name, stranger }) =>
     stranger && !stepsDone.has(name) ? stranger.name : name;
   // People arrive as soon as the story needs them, but only move on while they are out of sight.
+  const currentSpot = (guide) =>
+    guide.spots.findLast(
+      ({ after, afterStory }) =>
+        allDone(after) && (!afterStory || storyComplete()),
+    );
   function placeGuides(sceneChanged = false) {
     const inSight = (spot) => !room && distanceTo(spot) < 45;
     for (const guide of guides) {
-      const spot = guide.spots.findLast(
-        ({ after, afterStory }) =>
-          allDone(after) && (!afterStory || storyComplete()),
-      );
+      if (sceneChanged) guide.walk = undefined;
+      const spot = currentSpot(guide);
       if (spot === guide.spot) continue;
       if (!sceneChanged && guide.spot && (inSight(guide.spot) || inSight(spot)))
         continue;
       guide.spot = spot;
     }
+  }
+  // After a talk, someone whose next spot has a path walks there.
+  function walkToNextSpot(guide) {
+    const from = guide.spot;
+    const spot = currentSpot(guide);
+    if (spot === from || !spot.path) return;
+    guide.spot = spot;
+    if (animationsEnabled)
+      guide.walk = { points: [[from.x, from.y], ...spot.path] };
+  }
+  // Where a walking guide is now, in tiles. Clears the walk at the end of the path.
+  function walkPosition(guide, time) {
+    const { walk } = guide;
+    walk.started ??= time;
+    let left = ((time - walk.started) / 1000) * 5;
+    for (let i = 1; i < walk.points.length; i++) {
+      const [fromX, fromY] = walk.points[i - 1];
+      const [toX, toY] = walk.points[i];
+      const length = Math.abs(toX - fromX) + Math.abs(toY - fromY);
+      if (left < length) {
+        const dx = Math.sign(toX - fromX);
+        const dy = Math.sign(toY - fromY);
+        const column = dx > 0 ? 0 : dy < 0 ? 1 : dx < 0 ? 2 : 3;
+        return { x: fromX + dx * left, y: fromY + dy * left, column };
+      }
+      left -= length;
+    }
+    guide.walk = undefined;
   }
   const guidePins = guides.map((guide) => {
     const pin = document.createElement("span");
@@ -331,18 +377,24 @@
     get("town-pins").append(pin);
     return pin;
   });
-  // Modern Interiors residents, separate from the interactive guides.
-  const family = [
-    { role: "father", sprite: "Bob.png", x: 7, y: 6 },
-    { role: "mother", sprite: "Amelia.png", x: 12, y: 10 },
-    { role: "brother", sprite: "Adam.png", x: 5, y: 9 },
-  ];
+  const familyPins = family.map((person) => {
+    const pin = document.createElement("span");
+    pin.className = "town-pin guide-pin";
+    pin.textContent = person.name;
+    pin.hidden = true;
+    get("town-pins").append(pin);
+    return pin;
+  });
   const occupied = (id, x, y) =>
     id
       ? id === "about" &&
         family.some((person) => person.x === x && person.y === y)
       : guideCells.has(key(x, y)) ||
-        guides.some(({ spot }) => spot?.x === x && spot.y === y);
+        guides.some(
+          ({ spot }) =>
+            (spot?.x === x && spot.y === y) ||
+            spot?.blocks?.some(([left, top]) => left === x && top === y),
+        );
   let room = null;
   let roomLoading = false;
   let roomRequest = 0;
@@ -569,6 +621,9 @@
     } catch {
       saved = null;
     }
+    // A save with a character that has left the game continues with the first one.
+    if (saved?.traveler && !Object.hasOwn(avatars, saved.traveler))
+      saved.traveler = Object.keys(avatars)[0];
     intro.showModal();
     if (
       saved &&
@@ -662,7 +717,7 @@
     if (stop.room) {
       thought.hidden = true;
       setPosition(stop.x, stop.y + 1, "up");
-    } else if (stop === baitShop) setPosition(stop.x + 1, stop.y, "left");
+    } else if (stop === baitShop) setPosition(stop.x + 1, stop.y - 1, "left");
     else setPosition(stop.x, stop.y, "down");
     placeGuides(true);
     if (!stop.room) {
@@ -915,7 +970,7 @@
       get("explore-reply").hidden = true;
       return;
     }
-    showGuide(guideName(guide), spot.message, chat);
+    showGuide(guideName(guide), spot.message, spot.chat ?? chat);
     if (spot.step) {
       get("explore-reply").hidden = true;
       talk.addEventListener(
@@ -933,6 +988,35 @@
       talk.addEventListener("close", showOmarText, { once: true });
     } else suggestAfterTalk(directions[name].own);
     recordStep(name);
+    talk.addEventListener("close", () => walkToNextSpot(guide), { once: true });
+  }
+
+  const nearbyFamily = () =>
+    room?.id === "about"
+      ? family.find((person) => distanceTo(person) <= 1)
+      : undefined;
+
+  function talkToFamily(person) {
+    const { name, message, facts } = person;
+    if (!facts) {
+      showGuide(name, message);
+      return;
+    }
+    // A random order that never starts with the fact from last time.
+    const order = facts
+      .map((fact) => [fact === person.lastFact ? 2 : Math.random(), fact])
+      .sort(([a], [b]) => a - b)
+      .map(([, fact]) => fact);
+    person.lastFact = order[0];
+    const more = order.slice(1).reduceRight(
+      (next, answer) => ({
+        question: "Tell me another one!",
+        answer,
+        next,
+      }),
+      undefined,
+    );
+    showGuide(name, `${message} ${order[0]}`, more);
   }
 
   function interact() {
@@ -945,7 +1029,17 @@
       const display = rooms[room.id].displays.find(
         (item) => distanceTo(item) <= 1,
       );
-      if (display) showExhibit(display);
+      const relative = nearbyFamily();
+      // Next to both a display and a person, the one Eda faces goes first.
+      const [dx, dy] = vectors[hero.direction];
+      const facing =
+        relative &&
+        relative.x === hero.x / size + dx &&
+        relative.y === hero.y / size + dy;
+      if (relative && (facing || !display)) {
+        talkToFamily(relative);
+        get("explore-reply").hidden = true;
+      } else if (display) showExhibit(display);
       return;
     }
     const stop = stops.find(
@@ -973,25 +1067,9 @@
       talk.showModal();
       return;
     }
-    if (
-      shopkeeper &&
-      Math.hypot(hero.x / size - shopkeeper.x, hero.y / size - shopkeeper.y) <=
-        1.5
-    ) {
-      showGuide(
-        "Omar",
-        "Hey, you. Shouldn’t you be working? IGG’s just west of Projects. Look for Experience on your map. I’ll be here… picking out one more lure.",
-        {
-          question: "Fishing after work?",
-          answer:
-            "Already packed your favorite snacks and your rod. Same spot as always? I’ll meet you after your shift at IGG.",
-        },
-      );
-      recordStep("Omar");
-      suggestAfterTalk(directions.Omar.own);
-      return;
-    }
-    const guide = guides.find(({ spot }) => spot && distanceTo(spot) <= 1.25);
+    const guide = guides.find(
+      ({ spot, walk }) => spot && !walk && distanceTo(spot) <= 1.25,
+    );
     if (guide) {
       dismissStartGuide();
       talkTo(guide);
@@ -1691,7 +1769,7 @@
       );
   }
 
-  function start(lower, player, guideImages, grassTile, bob) {
+  function start(lower, player, grassTile, people) {
     let stationArt;
     loadImage(`${characterPath}station.png`)
       .then((image) => {
@@ -1734,7 +1812,6 @@
         }
       });
     }
-    const keeperSprite = makeShopkeeperSprite(bob);
     const turf = context.createPattern(grassTile, "repeat");
     prepareWorldMap = () => {
       worldCanvas.width = lower.naturalWidth;
@@ -1789,45 +1866,55 @@
         ? Math.min(bottom, aboveHead)
         : bottom;
     }
-    function drawPeople(view) {
+    function drawPeople(view, time) {
       const { offsetX, offsetY, scale, width, height } = view;
       for (const pin of guidePins) pin.hidden = true;
       if (room) return;
-      if (shopkeeper) {
-        const center = offsetX + (shopkeeper.x * size + 8) * scale;
-        const feet = offsetY + (shopkeeper.y + 1) * size * scale;
-        const unit = scale * 1.3;
-        context.drawImage(
-          keeperSprite,
-          Math.round(center - 8 * unit),
-          Math.round(feet - 32 * unit),
-          Math.round(16 * unit),
-          Math.round(32 * unit),
-        );
-      }
       guides.forEach((guide, index) => {
         const { spot } = guide;
         if (!spot) return;
-        const x = offsetX + (spot.x * size + 8) * scale;
-        const foot = offsetY + (spot.y * size + 15) * scale;
-        const spriteSize = 32 * scale * 1.3;
-        context.drawImage(
-          guideImages[index],
-          48,
-          0,
-          16,
-          32,
-          Math.round(x - spriteSize / 4),
-          Math.round(foot - 31 * scale * 1.3),
-          spriteSize / 2,
-          spriteSize,
-        );
+        const walking = guide.walk && walkPosition(guide, time);
+        const place = walking || spot;
+        const x = offsetX + (place.x * size + 8) * scale;
+        const foot = offsetY + (place.y * size + 15) * scale;
+        const unit = scale * 1.3;
+        const left = Math.round(x - 8 * unit);
+        const top = Math.round(foot - 31 * unit);
+        if (spot.picture && !walking) {
+          // A picture has six frames of 72 by 60, with the person at 20, 8.
+          context.drawImage(
+            people.get(spot.picture),
+            (Math.floor(time / 180) % 6) * 72,
+            0,
+            72,
+            60,
+            left - 20 * unit,
+            top - 8 * unit,
+            72 * unit,
+            60 * unit,
+          );
+        } else {
+          const stride = walking
+            ? walking.column * 6 + (Math.floor(time / 100) % 6)
+            : 3;
+          context.drawImage(
+            people.get(guide.sprite),
+            stride * 16,
+            walking ? 64 : 0,
+            16,
+            32,
+            left,
+            top,
+            16 * unit,
+            32 * unit,
+          );
+        }
         guidePins[index].hidden =
           x < 38 || x > width - 38 || foot < 56 || foot > height;
         guidePins[index].style.left = `${x}px`;
         guidePins[index].style.top =
           `${labelTop(view, x, foot - 34 * scale)}px`;
-        const near = distanceTo(spot) <= 1.25;
+        const near = !walking && distanceTo(spot) <= 1.25;
         const name = guideName(guide);
         const title = near ? `${name} · Talk (E / A)` : name;
         if (guidePins[index].textContent !== title)
@@ -1837,13 +1924,11 @@
     // Eda's family is at home in the About house.
     function drawFamily(view) {
       const { offsetX, offsetY, scale } = view;
+      for (const pin of familyPins) pin.hidden = room?.id !== "about";
       if (room?.id !== "about") return;
       const unit = scale * 1.3;
-      for (const person of family) {
-        const image =
-          guideImages[
-            guides.findIndex((guide) => guide.sprite === person.sprite)
-          ];
+      const near = nearbyFamily();
+      for (const [index, person] of family.entries()) {
         const left = Math.round(
           offsetX + (person.x * size + 8) * scale - 8 * unit,
         );
@@ -1851,7 +1936,7 @@
           offsetY + (person.y * size + 15) * scale - 31 * unit,
         );
         context.drawImage(
-          image,
+          people.get(person.sprite),
           48,
           0,
           16,
@@ -1861,7 +1946,14 @@
           16 * unit,
           32 * unit,
         );
-        if (person.role === "father") {
+        const pin = familyPins[index];
+        const x = offsetX + (person.x * size + 8) * scale;
+        pin.style.left = `${x}px`;
+        pin.style.top = `${labelTop(view, x, top + 2 * unit)}px`;
+        const label =
+          person === near ? `${person.name} · Talk (E / A)` : person.name;
+        if (pin.textContent !== label) pin.textContent = label;
+        if (person.name === "Father") {
           context.fillStyle = "#fff4e2";
           context.fillRect(
             left + 6 * unit,
@@ -1889,7 +1981,7 @@
           Boolean(room) || x < 32 || x > width - 32 || y < 32 || y > height;
         if (!pins[i].hidden) {
           pins[i].style.left = `${x}px`;
-          const lift = stop === baitShop ? 42 : stop.room ? 32 : 8;
+          const lift = stop === baitShop ? 52 : stop.room ? 32 : 8;
           pins[i].style.top = `${labelTop(view, x, y - lift * scale)}px`;
         }
       }
@@ -2052,7 +2144,7 @@
         art.naturalHeight * scale,
       );
       drawStatues(offsetX, offsetY, scale);
-      drawPeople(view);
+      drawPeople(view, motionTime);
       drawFamily(view);
       paintHero(
         time,
@@ -2073,12 +2165,16 @@
     requestAnimationFrame(frame);
   }
 
+  const peopleFiles = [
+    ...guides.map((guide) => guide.sprite),
+    ...family.map((person) => person.sprite),
+    "fishing.png",
+  ];
   const startupAssets = [
     [scenePath + street.image, street.webImage, 6],
-    [`${characterPath}Amelia.png`],
+    [`${characterPath}Noor.png`],
     [`${scenePath}grass.png`],
-    [`${characterPath}Bob.png`],
-    ...guides.map((guide) => [characterPath + guide.sprite]),
+    ...peopleFiles.map((file) => [characterPath + file]),
   ];
   // The battery fills with what has really loaded. It only shows when loading takes a moment.
   const batteryDelay = 200; // The same delay as .loader-inner in hud.css.
@@ -2152,8 +2248,9 @@
         await new Promise((resolve) => setTimeout(resolve, 150));
       return images;
     })
-    .then(([lower, player, grass, bob, ...guideImages]) => {
-      start(lower, player, guideImages, grass, bob);
+    .then(([lower, player, grass, ...images]) => {
+      const people = new Map(peopleFiles.map((file, i) => [file, images[i]]));
+      start(lower, player, grass, people);
       loadMotion().catch((error) => console.warn(error.message));
     })
     .catch((error) => {

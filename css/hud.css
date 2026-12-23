@@ -550,7 +550,7 @@ body.character-collapsed .character-hud {
 }
 .town-avatar {
   transform: scale(1.5);
-  background-image: var(--character-sprite, url("../characters/Amelia.png"));
+  background-image: var(--character-sprite, url("../characters/Noor.png"));
 }
 .character-info {
   min-width: 0;
@@ -1386,7 +1386,7 @@ body #panel-quest {
   flex: none;
   image-rendering: pixelated;
   background: var(--town-raised)
-    var(--character-sprite, url("../characters/Amelia.png")) left top / 192px
+    var(--character-sprite, url("../characters/Noor.png")) left top / 192px
     192px no-repeat;
   border-radius: 0;
 }
@@ -1912,6 +1912,7 @@ body #panel-quest .panel-header,
   flex: none;
 }
 #traveler-choice {
+  width: min(100%, 720px);
   text-align: center;
 }
 #traveler-choice h1 {
@@ -1920,8 +1921,13 @@ body #panel-quest .panel-header,
 }
 #travelers {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(7, 1fr);
   gap: 8px;
+}
+@media (max-width: 560px) {
+  #travelers {
+    gap: 4px;
+  }
 }
 #travelers button {
   display: grid;
@@ -2287,7 +2293,8 @@ body #panel-quest .panel-header,
 }
 @media (max-height: 520px) {
   #travelers {
-    grid-template-columns: repeat(6, 1fr);
+    grid-template-columns: repeat(14, 1fr);
+    gap: 4px;
   }
   #traveler-choice h1 {
     margin-bottom: 8px;

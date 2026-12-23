@@ -45,7 +45,7 @@ The game is plain HTML, CSS and JavaScript on a 2D canvas, with no dependencies 
 | `index.html`    | Page structure, panels and dialogs                                                           |
 | `js/story.js`   | Dialogue, quest steps and other story texts                                                  |
 | `js/town.js`    | Game loop, movement, camera, quests and drawing                                              |
-| `js/artwork.js` | Prepares the animation data and a sprite                                                     |
+| `js/artwork.js` | Prepares the animation data                                                                  |
 | `js/flight.js`  | Draws some of the story scenes                                                               |
 | `js/panels.js`  | Turns the portfolio data into the in-game panels                                             |
 | `js/script.js`  | Opening, closing and moving panels                                                           |

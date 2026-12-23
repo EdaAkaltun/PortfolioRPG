@@ -68,14 +68,34 @@ const portfolioStory = (() => {
   const flightReturn =
     "Back by the planes at Schiphol. One more walk through town, then.";
 
+  const fishingSpot = {
+    marker: "Omar at the quay",
+    x: 175,
+    y: 139,
+    path: [
+      [181, 130],
+      [181, 135],
+      [172, 135],
+      [172, 139],
+      [175, 139],
+    ],
+    picture: "fishing.png",
+    blocks: [
+      [174, 140],
+      [175, 140],
+    ],
+  };
+
   // The people to talk to. Each one stands at the last spot whose “after” steps are all done, and stays away before that.
   // Talking at a spot with a “step” completes that step and leaves Eda with its thought.
   // “afterStory” also waits for the main story, and “boarding” is the reply that starts the flight home.
+  // “path” is the way someone walks to a spot when Eda is there to see it, “picture” replaces the standing sprite there,
+  // and “blocks” are the squares taken by the things around it.
   // A spot's marker is the name of its Guide marker in tiled/street.tmx.
   const guides = [
     {
       name: "Cedric",
-      sprite: "Adam.png",
+      sprite: "Cedric.png",
       chat: {
         question: "How was the train?",
         answer:
@@ -93,7 +113,7 @@ const portfolioStory = (() => {
     },
     {
       name: "Lena",
-      sprite: "Amelia.png",
+      sprite: "Lena.png",
       spots: [
         {
           marker: "Lena",
@@ -105,8 +125,43 @@ const portfolioStory = (() => {
       ],
     },
     {
+      name: "Omar",
+      sprite: "Omar.png",
+      spots: [
+        {
+          marker: "Omar",
+          x: 183,
+          y: 130,
+          message:
+            "Hey, you. Shouldn’t you be working? IGG’s just west of Projects. Look for Experience on your map. I’m only picking out one more lure, and then I’m off to our fishing spot.",
+          chat: {
+            question: "Fishing after work?",
+            answer:
+              "Already packed your favorite snacks and your rod. Same spot as always, on the quay just south of here. I’ll be waiting for you after your shift at IGG.",
+          },
+        },
+        {
+          ...fishingSpot,
+          after: ["Omar"],
+          message:
+            "Finished already? No? Then off to IGG with you. The fish and I aren’t going anywhere. I can’t promise the same for the snacks.",
+        },
+        {
+          ...fishingSpot,
+          after: ["Omar", "IGG", "work", "internship", "volunteering"],
+          message:
+            "There you are! How was your shift? Your rod’s already in the water, and I saved you the snacks. Most of them.",
+          chat: {
+            question: "Any bites yet?",
+            answer:
+              "Two hooks, one boot and a very rude seagull. Best afternoon of the week. Stay as long as you like.",
+          },
+        },
+      ],
+    },
+    {
       name: "Xiaopan",
-      sprite: "Bob.png",
+      sprite: "Xiaopan.png",
       spots: [
         {
           marker: "Xiaopan",
@@ -128,7 +183,7 @@ const portfolioStory = (() => {
     },
     {
       name: "Frank",
-      sprite: "Scout1.png",
+      sprite: "Frank.png",
       // Eda doesn't remember the name until the first talk is over.
       stranger: {
         name: "???",
@@ -179,6 +234,40 @@ const portfolioStory = (() => {
             "You came back? To this game? Unbelievable. Well, I still have my permit to fly. Say the word and we’re gone again.",
           boarding: "Let’s fly home",
         },
+      ],
+    },
+  ];
+
+  // Eda's family, at home in the About house. They only speak when Eda talks to them.
+  const family = [
+    {
+      name: "Father",
+      sprite: "Father.png",
+      x: 7,
+      y: 6,
+      message: "How was your trip?",
+    },
+    {
+      name: "Mother",
+      sprite: "Mother.png",
+      x: 12,
+      y: 10,
+      message: "Welcome home! I’ve missed you.",
+    },
+    {
+      name: "Brother",
+      sprite: "Brother.png",
+      x: 5,
+      y: 9,
+      message:
+        "You won’t believe how big my daughter is getting. She’s grown up so fast! And you know me, I’m an engineer, I develop systems for aviation. So here’s your airplane fact:",
+      // One at random after the message, and the others when Eda asks for more.
+      facts: [
+        "An airliner gets hit by lightning about once or twice a year. It’s built to carry the current safely past everyone inside.",
+        "At cruising height, the air in the cabin feels like you’re on a mountain of about 2,000 meters.",
+        "The engine made for the new Boeing 777X is about as wide as the whole body of a Boeing 737.",
+        "That tiny hole in your airplane window is there on purpose. It balances the pressure between the panes and keeps the window from fogging up.",
+        "The black box isn’t black at all. It’s bright orange, so it’s easier to find.",
       ],
     },
   ];
@@ -416,6 +505,7 @@ const portfolioStory = (() => {
     flightScenes,
     flightReturn,
     guides,
+    family,
     quests,
     directions,
     roomThoughts,
