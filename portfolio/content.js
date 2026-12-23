@@ -972,21 +972,23 @@ const personalProjects = [
     image: "assets/projects/website/cover.jpg",
     route: "projects_website.html",
     description: [
-      "I design and build websites. This portfolio began in 2022 as a handwritten site for a TU Delft course, and I later rebuilt it with cleaner code, three languages and a day and night mode. I’m now making an RPG version of it, which is still in progress.",
-      "Ik ontwerp en bouw websites. Dit portfolio begon in 2022 als een met de hand geschreven site voor een TU Delft-vak. Later heb ik het vernieuwd met opgeschoonde code, drie talen en een dag- en nachtmodus. Nu maak ik er een RPG-versie van, die nog in ontwikkeling is.",
-      "Web siteleri tasarlayıp geliştiriyorum. Bu portfolyo 2022’de bir TU Delft dersi için elle yazdığım bir site olarak başladı; daha sonra daha temiz kodla, üç dille ve gündüz/gece moduyla yeniledim. Şimdi bir RPG sürümünü yapıyorum; henüz geliştirme aşamasında.",
+      "I design and build websites. This portfolio began in 2022 as a handwritten site for a TU Delft course, and I later rebuilt it with cleaner code, three languages and a day and night mode. I also turned it into a small RPG that you can play in the browser.",
+      "Ik ontwerp en bouw websites. Dit portfolio begon in 2022 als een met de hand geschreven site voor een TU Delft-vak. Later heb ik het vernieuwd met opgeschoonde code, drie talen en een dag- en nachtmodus. Daarna heb ik er ook een kleine RPG van gemaakt, die je in de browser speelt.",
+      "Web siteleri tasarlayıp geliştiriyorum. Bu portfolyo 2022’de bir TU Delft dersi için elle yazdığım bir site olarak başladı; daha sonra daha temiz kodla, üç dille ve gündüz/gece moduyla yeniledim. Ardından onu tarayıcıda oynanabilen küçük bir RPG’ye de dönüştürdüm.",
     ],
     cardLinks: [
       ["github", "https://github.com/EdaAkaltun/Portfolio"],
       ["oldSite", "https://edaakaltun.github.io/PortfolioOLD/"],
       ["oldCode", "https://github.com/EdaAkaltun/PortfolioOLD"],
-      ["rpg", "https://github.com/EdaAkaltun/PortfolioGame"],
+      ["rpgPlay", "https://edaakaltun.github.io/PortfolioRPG/"],
+      ["rpg", "https://github.com/EdaAkaltun/PortfolioRPG"],
     ],
     links: [
       ["github", "https://github.com/EdaAkaltun/Portfolio"],
       ["oldSite", "https://edaakaltun.github.io/PortfolioOLD/"],
       ["oldCode", "https://github.com/EdaAkaltun/PortfolioOLD"],
-      ["rpg", "https://github.com/EdaAkaltun/PortfolioGame"],
+      ["rpgPlay", "https://edaakaltun.github.io/PortfolioRPG/"],
+      ["rpg", "https://github.com/EdaAkaltun/PortfolioRPG"],
     ],
     facts: [
       [
@@ -1050,16 +1052,39 @@ const personalProjects = [
         ],
       },
       {
-        title: [
-          "In progress: the RPG version",
-          "In ontwikkeling: de RPG-versie",
-          "Geliştirme aşamasında: RPG sürümü",
-        ],
+        title: ["The RPG version", "De RPG-versie", "RPG sürümü"],
         text: [
           [
-            "I’m also turning the portfolio into a small RPG, where you walk a character around a map in the browser. It isn’t finished yet, but you can follow the code on GitHub.",
-            "Ik maak van het portfolio ook een kleine RPG, waarin je in de browser met een personage over een kaart loopt. Die is nog niet af, maar je kunt de code volgen op GitHub.",
-            "Portfolyoyu, tarayıcıda bir karakterle harita üzerinde dolaştığınız küçük bir RPG’ye de dönüştürüyorum. Henüz bitmedi, ama kodu GitHub’da takip edebilirsiniz.",
+            "The portfolio is also a small RPG. You pick a character, land at Schiphol and walk through a pixel-art town with places from the Netherlands and Kuwait, such as the Architecture faculty in Delft, the Scheveningen pier and the Kuwait Towers. Each building holds a part of the portfolio, and a short story with quests leads you past all of it.",
+            "Het portfolio is er ook als kleine RPG. Je kiest een personage, landt op Schiphol en loopt door een pixelart-stad met plekken uit Nederland en Koeweit, zoals de faculteit Bouwkunde in Delft, de Pier van Scheveningen en de Kuwait Towers. In elk gebouw vind je een deel van het portfolio, en een kort verhaal met opdrachten brengt je overal langs.",
+            "Portfolyonun küçük bir RPG sürümü de var. Bir karakter seçiyor, Schiphol’e iniyor ve Delft’teki Mimarlık Fakültesi, Scheveningen İskelesi ve Kuveyt Kuleleri gibi Hollanda ve Kuveyt’ten yerlerin bulunduğu bir piksel sanatı şehirde dolaşıyorsunuz. Her binada portfolyonun bir bölümü var; görevlerden oluşan kısa bir hikâye sizi hepsine götürüyor.",
+          ],
+          [
+            "The map is made in Tiled and the game is written in plain HTML, CSS and JavaScript. It runs in the browser on a computer or phone, with nothing to install.",
+            "De kaart is gemaakt in Tiled en de game is geschreven in gewone HTML, CSS en JavaScript. Hij draait in de browser op computer en telefoon, zonder iets te installeren.",
+            "Harita Tiled’da hazırlandı; oyun sade HTML, CSS ve JavaScript ile yazıldı. Bilgisayarda ve telefonda, hiçbir şey yüklemeden tarayıcıda çalışıyor.",
+          ],
+        ],
+        images: [
+          [
+            "assets/projects/website/gallery/rpg-town.png",
+            [
+              "The Architecture faculty in the RPG",
+              "De faculteit Bouwkunde in de RPG",
+              "RPG’deki Mimarlık Fakültesi",
+            ],
+          ],
+          [
+            "assets/projects/website/gallery/rpg-map.png",
+            ["The world map", "De wereldkaart", "Dünya haritası"],
+          ],
+          [
+            "assets/projects/website/gallery/rpg-projects.png",
+            [
+              "Inside the Projects gallery",
+              "In de projectengalerij",
+              "Projeler galerisinin içi",
+            ],
           ],
         ],
       },

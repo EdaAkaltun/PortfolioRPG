@@ -174,6 +174,7 @@ function createTownPortfolio() {
     windowsStore: "Microsoft Store",
     oldSite: "First website (2022)",
     oldCode: "First website source code",
+    rpgPlay: "Play the RPG",
     rpg: "RPG source code",
     flickr: "All designs on Flickr",
   };

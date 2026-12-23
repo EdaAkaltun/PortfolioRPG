@@ -2311,7 +2311,9 @@
             moving,
           ),
       });
-      paintScene(scene, view, roomImage, motionTime);
+      // What stands in front of someone shows the same moment as the moving tiles, which are not repainted every frame.
+      const coverTime = animationsEnabled ? motionPainted : 0;
+      paintScene(scene, view, roomImage, coverTime);
       placePins(view, roomImage);
       drawMinimap();
       if (!ready) openTown();
