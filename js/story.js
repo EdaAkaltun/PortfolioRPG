@@ -272,6 +272,61 @@ const portfolioStory = (() => {
     },
   ];
 
+  // Friends inside the other buildings. They work like the family, and “room” is the building they are in.
+  // “column” is the direction they face until Eda comes close: 0 right, 1 up, 2 left, 3 down.
+  const friends = [
+    {
+      name: "Chris",
+      sprite: "Chris.png",
+      room: "projects",
+      x: 35,
+      y: 16,
+      message:
+        "Tech support, Chris speaking! Have you tried turning it on and off again?",
+      chat: {
+        question: "It’s a model of a building.",
+        answer:
+          "Hmm, one of those. Okay: lights off, count to ten, lights back on. If that doesn’t help, I’ll open a ticket. Anything else I can turn off for you?",
+      },
+    },
+    {
+      name: "Esra",
+      sprite: "Esra.png",
+      room: "education",
+      x: 26,
+      y: 8,
+      column: 2,
+      message:
+        "Eda, there you are! Grab some clay, I saved you a lump. Remember when we all started at TU Delft together? And look at me now, an architect!",
+      chat: {
+        question: "What are you making?",
+        answer:
+          "A little vase. I tried not to think about floor plans. It has a floor plan.",
+      },
+    },
+    {
+      name: "Zaynab",
+      sprite: "Zaynab.png",
+      room: "education",
+      x: 22,
+      y: 8,
+      column: 0,
+      message:
+        "Hey, Eda! We started here together and then all picked different master tracks. Mine was Management in the Built Environment. Making things together is still the best part, though.",
+      chat: {
+        question: "Pottery or painting today?",
+        answer:
+          "Both! I made a schedule: painting first, pottery after. We’re already behind, so sit down and grab a brush.",
+      },
+    },
+  ];
+
+  // Things that stand beside them. “frame” counts the 16 by 32 pictures in characters/crafts.png.
+  const roomProps = [
+    { room: "education", x: 23, y: 8, frame: 0 },
+    { room: "education", x: 25, y: 8, frame: 1 },
+  ];
+
   // Colleagues who wander around the IGG office. They start at x, y and say one of their lines at random.
   const colleagues = [
     { name: "Cost engineer", sprite: "Thomas.png", x: 9, y: 8 },
@@ -540,6 +595,8 @@ const portfolioStory = (() => {
     flightReturn,
     guides,
     family,
+    friends,
+    roomProps,
     colleagues,
     spareColleague,
     officeTalk,

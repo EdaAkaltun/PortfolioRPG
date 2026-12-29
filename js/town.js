@@ -16,6 +16,8 @@
   const characterPath = "characters/";
   const {
     family,
+    friends,
+    roomProps,
     colleagues,
     spareColleague,
     officeTalk,
@@ -35,6 +37,11 @@
       return { ...spot, x, y };
     }),
   }));
+  // Everyone with a fixed place inside a building.
+  const residents = [
+    ...family.map((person) => ({ ...person, room: "about" })),
+    ...friends,
+  ];
   const destinations = [landmarks[0], ...stops, ...landmarks.slice(1)];
   const scenicViews = {
     station: { radius: 11, width: 700, height: 560, shiftX: 0, shiftY: -165 },
@@ -416,13 +423,14 @@
     get("town-pins").append(pin);
     return pin;
   };
-  const familyPins = family.map(addNamePin);
+  const residentPins = residents.map(addNamePin);
   const office = portfolioOffice({ colleagues, room: rooms.experience });
   const officePins = office.people.map(addNamePin);
   const occupied = (id, x, y) =>
     id
-      ? id === "about" &&
-        family.some((person) => person.x === x && person.y === y)
+      ? [...residents, ...roomProps].some(
+          (item) => item.room === id && item.x === x && item.y === y,
+        )
       : guideCells.has(key(x, y)) ||
         guides.some(
           ({ spot }) =>
@@ -1049,15 +1057,15 @@
     talk.addEventListener("close", () => walkToNextSpot(guide), { once: true });
   }
 
-  const nearbyFamily = () =>
-    room?.id === "about"
-      ? family.find((person) => distanceTo(person) <= 1)
-      : undefined;
+  const nearbyResident = () =>
+    residents.find(
+      (person) => person.room === room?.id && distanceTo(person) <= 1,
+    );
 
-  function talkToFamily(person) {
-    const { name, message, facts } = person;
+  function talkToResident(person) {
+    const { name, message, facts, chat } = person;
     if (!facts) {
-      showGuide(name, message);
+      showGuide(name, message, chat);
       return;
     }
     // A random order that never starts with the fact from last time.
@@ -1106,8 +1114,8 @@
       const display = rooms[room.id].displays.find(
         (item) => distanceTo(item) <= 1,
       );
-      const relative = nearbyFamily();
-      const person = relative ?? nearbyColleague();
+      const resident = nearbyResident();
+      const person = resident ?? nearbyColleague();
       // Next to both a display and a person, the one Eda faces goes first.
       const [dx, dy] = vectors[hero.direction];
       const facing =
@@ -1115,7 +1123,7 @@
         Math.round(person.x) === hero.x / size + dx &&
         Math.round(person.y) === hero.y / size + dy;
       if (person && (facing || !display)) {
-        if (relative) talkToFamily(relative);
+        if (resident) talkToResident(resident);
         else talkToColleague(person);
         get("explore-reply").hidden = true;
       } else if (display) showExhibit(display);
@@ -2039,14 +2047,23 @@
           guidePins[index].textContent = title;
       });
     }
-    // Eda's family is at home in the About house.
-    function addFamily(scene, view) {
+    // Eda's family in the About house, and friends in the other buildings.
+    function addResidents(scene, view) {
       const { offsetX, offsetY, scale } = view;
-      for (const pin of familyPins) pin.hidden = room?.id !== "about";
-      if (room?.id !== "about") return;
       const unit = scale * personScale;
-      const near = nearbyFamily();
-      for (const [index, person] of family.entries()) {
+      const near = nearbyResident();
+      for (const [index, person] of residents.entries()) {
+        const pin = residentPins[index];
+        pin.hidden = person.room !== room?.id;
+        if (pin.hidden) continue;
+        // Someone busy with something looks up when Eda comes close.
+        const watching = {
+          x: person.x,
+          y: person.y,
+          column: person.column ?? 3,
+        };
+        if (person === near && person.column !== undefined)
+          office.face(watching, { x: hero.x / size, y: hero.y / size });
         const left = Math.round(
           offsetX + (person.x * size + 8) * scale - 8 * unit,
         );
@@ -2056,7 +2073,7 @@
         const draw = () => {
           context.drawImage(
             people.get(person.sprite),
-            48,
+            watching.column * 16,
             0,
             16,
             32,
@@ -2088,13 +2105,34 @@
           ...personSize,
           draw,
         });
-        const pin = familyPins[index];
         const x = offsetX + (person.x * size + 8) * scale;
         pin.style.left = `${x}px`;
         pin.style.top = `${labelTop(view, x, top + 2 * unit)}px`;
         const label =
           person === near ? `${person.name} · Talk (E / A)` : person.name;
         if (pin.textContent !== label) pin.textContent = label;
+      }
+    }
+    function addRoomProps(scene, { offsetX, offsetY, scale }) {
+      for (const { room: id, x, y, frame } of roomProps) {
+        if (id !== room?.id) continue;
+        scene.push({
+          x: x * size,
+          y: y * size,
+          ...personSize,
+          draw: () =>
+            context.drawImage(
+              people.get("crafts.png"),
+              frame * 16,
+              0,
+              16,
+              32,
+              Math.round(offsetX + x * size * scale),
+              Math.round(offsetY + (y - 1) * size * scale),
+              16 * scale,
+              32 * scale,
+            ),
+        });
       }
     }
     function addColleagues(scene, view, time, elapsed) {
@@ -2382,7 +2420,8 @@
       addStatues(scene, view);
       addStreetLife(scene, view, motionTime);
       addGuides(scene, view, motionTime);
-      addFamily(scene, view);
+      addRoomProps(scene, view);
+      addResidents(scene, view);
       addColleagues(scene, view, time, elapsed);
       const moving = Boolean(
         hero.remaining || hero.x !== oldX || hero.y !== oldY,
@@ -2415,8 +2454,9 @@
 
   const peopleFiles = [
     ...guides.map((guide) => guide.sprite),
-    ...family.map((person) => person.sprite),
+    ...residents.map((person) => person.sprite),
     "fishing.png",
+    "crafts.png",
   ];
   const startupAssets = [
     [scenePath + street.image, street.webImage, 6],
